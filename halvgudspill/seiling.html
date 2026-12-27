@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="no"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Halvguden seiler</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../felles/ikoner/ikon-192.png">
+<link rel="apple-touch-icon" href="../felles/ikoner/ikon-180.png">
+<script src="../felles/app.js" data-retning="landscape"></script>
+<link rel="stylesheet" href="../felles/skrift.css">
+<style>
+/* Seiledelen av halvgudspillet: båten seiler over store bølger mot kjempeskjellet. */
+:root{
+  --hav:#0b3d66;       /* bakgrunn bak alt */
+  --panel:#12507e;     /* kort og bobler */
+  --lys:#fff7e6;       /* tekst */
+  --gull:#ffd34d;      /* knapper, premie */
+  --gronn:#5fe08a;     /* "HOLD" */
+  --rod:#ff7a59;       /* "SLIPP", rekordflagg */
+  --font:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--hav);color:var(--lys);font-family:var(--font);
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;z-index:4;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+#meter{top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:clamp(34px,6vw,54px);font-weight:800;line-height:1}
+#meter small{font-size:.5em}
+#rekord{top:calc(10px + env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));font-size:20px;font-weight:600;line-height:1.15}
+#tid{top:calc(10px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:8px;font-size:26px}
+#tidBar{width:min(160px,26vw);height:16px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden;border:2px solid rgba(255,255,255,.6)}
+#tidFyll{height:100%;width:100%;background:linear-gradient(90deg,#ff9a3d,#ffe066);border-radius:8px}
+#stjerner{top:calc(44px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:4px;font-size:24px;font-weight:800}
+#stjerner img{width:30px}
+#hjelp{bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:clamp(26px,5vw,40px);font-weight:800;
+  padding:2px 26px;border-radius:30px;border:4px solid var(--lys);background:rgba(0,0,0,.25);transition:background .15s,opacity .3s}
+#hjelp.ned{background:var(--gronn);color:#0d3b1f;text-shadow:none}
+#hjelp.opp{background:var(--rod);color:#4a1200;text-shadow:none}
+#hjelp.borte{opacity:0}
+#rop{top:30%;left:50%;transform:translate(-50%,-50%) scale(1);font-size:clamp(30px,6vw,52px);font-weight:800;color:var(--gull);
+  opacity:0;transition:opacity .25s,transform .25s;white-space:nowrap}
+#rop.vis{opacity:1;transform:translate(-50%,-50%) scale(1.12)}
+.overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(6,30,56,.72);
+  padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));box-sizing:border-box}
+.overlay.skjult{display:none}
+.kort{background:var(--panel);border:4px solid var(--lys);border-radius:26px;padding:18px 22px;max-width:680px;width:100%;
+  max-height:100%;overflow:auto;box-sizing:border-box;text-align:center}
+.kort h1{font-size:clamp(30px,6vw,48px);margin:0;line-height:1.05;font-weight:800;text-wrap:balance}
+.kort p{font-size:clamp(17px,3.4vw,22px);margin:8px 0;line-height:1.3}
+.kort .figurer{display:flex;justify-content:center;align-items:flex-end;gap:8px}
+.kort .figurer img{height:min(130px,22vh)}
+.stor{font-family:var(--font);font-weight:800;font-size:30px;padding:6px 40px;border-radius:40px;border:4px solid var(--lys);
+  background:var(--gull);color:#3a2300;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.35);margin-top:8px}
+.stor:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.stor:focus-visible{outline:3px solid #9be7ff;outline-offset:3px}
+.medaljer{display:flex;justify-content:center;gap:14px;margin:6px 0;font-size:clamp(17px,3.2vw,20px)}
+.medaljer div{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.medaljer span.m{font-size:clamp(36px,7vw,52px)}
+.medaljer div.av{opacity:.3;filter:grayscale(1)}
+.liste{margin:10px auto 0;border-collapse:collapse;font-size:clamp(15px,3vw,19px)}
+.liste td,.liste th{padding:2px 10px;text-align:left}
+.liste th{font-weight:600;opacity:.8}
+.liste tr.ny td{color:var(--gull);font-weight:800}
+.tast{opacity:.75;font-size:15px !important}
+#rett{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;text-align:center;background:var(--hav);font-size:24px;padding:24px}
+@media (max-height:600px){
+  .kort{padding:10px 16px}.kort p{margin:4px 0;font-size:16px}.kort .figurer img{height:70px}
+  .medaljer span.m{font-size:32px}.stor{font-size:24px;padding:4px 30px}
+}
+@media (orientation:portrait) and (max-width:700px){#rett{display:flex}}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<div class="hud" id="rekord"></div>
+<div class="hud" id="meter">0 <small>m</small></div>
+<div class="hud" id="tid">☀️<div id="tidBar"><div id="tidFyll"></div></div></div>
+<div class="hud" id="stjerner"><img src="bilder/stjerne.png" alt=""><span id="stjTall">0</span></div>
+<div class="hud borte" id="hjelp">HOLD</div>
+<div class="hud" id="rop"></div>
+
+<div class="overlay" id="start"><div class="kort">
+  <div class="figurer"><img src="bilder/halvgud.png" alt=""><img src="bilder/baat.png" alt=""><img src="bilder/kjempeskjell.png" alt=""></div>
+  <h1>Halvguden seiler</h1>
+  <p>Seil over de store bølgene til <b>kjempeskjellet</b>! Du må komme minst <b>1000 meter</b>.</p>
+  <p>⬇️ <b>Hold nede</b> når båten går <b>ned</b> en bølge, så får du fart.<br>⬆️ <b>Slipp</b> når den går <b>opp</b>, så hopper båten!</p>
+  <p>Ta stjernene, så varer dagen lenger. Før solen går ned!</p>
+  <div class="medaljer" id="startMedaljer"></div>
+  <p class="tast">Hold: trykk på skjermen, mellomrom eller pil ned</p>
+  <button class="stor" id="startKnapp">SEIL! ⛵</button>
+  <table class="liste" id="startListe"></table>
+</div></div>
+
+<div class="overlay skjult" id="slutt"><div class="kort">
+  <h1 id="sluttTittel"></h1>
+  <p id="sluttTekst"></p>
+  <div class="medaljer" id="sluttMedaljer"></div>
+  <button class="stor" id="igjenKnapp">PRØV IGJEN ⛵</button>
+  <table class="liste" id="sluttListe"></table>
+</div></div>
+<div id="rett">Snu skjermen på siden 🔄</div>
+
+<script>
+/* =====================================================================
+   BILDER
+   ===================================================================== */
+const BILDER = {
+  baat:"bilder/baat.png", halvgud:"bilder/halvgud.png", hav:"bilder/bakgrunn-hav.jpg",
+  skjell:"bilder/kjempeskjell.png", stjerne:"bilder/stjerne.png",
+};
+const IMG = {};
+for (const k in BILDER) { IMG[k] = new Image(); IMG[k].src = BILDER[k]; }
+const klar = im => im && im.complete && im.naturalWidth > 0;
+
+/* =====================================================================
+   MÅL (meter). Endre her.
+   ===================================================================== */
+const MAAL = [
+  { m:1000, ikon:"🥉", navn:"Skjellet" },   // nok til å komme videre
+  { m:1500, ikon:"🥈", navn:"Sølv" },
+  { m:2000, ikon:"🥇", navn:"Gull" },
+];
+const LAGRING = "halvgud-seiling-v1";
+
+/* ===== FYSIKK (start) ===== */
+const FYS = {
+  g: 1200,          // tyngdekraft (piksler/s²)
+  gHold: 3500,      // ekstra tyngde når man holder nede
+  vind: 0,          // medvind som alltid dytter litt fremover
+  minFart: 150,     // båten stopper aldri helt
+  maksFart: 1900,
+  luft: 0.0003,     // luftmotstand
+  vann: 0.4,        // bremsing i vannet (per sekund), i lufta bremser det nesten ikke
+  pxPerMeter: 14,
+  dagLengde: 45,    // sekunder før solen går ned
+  stjerneTid: 1.5,  // ekstra sekunder per stjerne
+  finLandingBonus: 1.08,
+};
+
+// Bølgene: topper og daler som veksler, glatt cosinus mellom punktene.
+function lagHav(seed) {
+  let s = seed >>> 0;
+  const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const px = [-2000, 0], ph = [0, 0];
+  let opp = true;
+  function utvid(tilX) {
+    while (px[px.length - 1] < tilX) {
+      const x0 = px[px.length - 1];
+      const n = px.length;
+      const vanske = Math.min(1, x0 / 22000);           // bølgene blir litt større utover
+      const L = 330 + rnd() * 260 + vanske * 120;        // halv bølgelengde
+      const A = (55 + rnd() * 70) * (1 + vanske * 0.9);  // høyde
+      const startRolig = Math.min(1, n / 6);
+      px.push(x0 + L);
+      ph.push((opp ? A : -A) * (0.35 + 0.65 * startRolig));
+      opp = !opp;
+    }
+  }
+  utvid(4000);
+  let sist = 1;
+  function finn(x) {
+    utvid(x + 3000);
+    if (x < px[sist - 1] || x >= px[sist]) {
+      let lo = 1, hi = px.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (px[mid] <= x) lo = mid + 1; else hi = mid; }
+      sist = lo;
+    }
+    return sist;
+  }
+  const demp = { x0: 1e12, k: 0 };   // brukes på slutten: havet blir rolig ved skjellet
+  const f = x => 1 - demp.k * Math.max(0, Math.min(0.9, (x - demp.x0) / 450));
+  return {
+    demp,
+    h(x) { return this.rå(x) * f(x); },
+    rå(x) { const i = finn(x), x0 = px[i-1], x1 = px[i], t = (x - x0) / (x1 - x0);
+      return ph[i-1] + (ph[i] - ph[i-1]) * (1 - Math.cos(Math.PI * t)) / 2; },
+    d(x) { return demp.k ? (this.h(x + 1) - this.h(x - 1)) / 2 : this.rådx(x); },
+    rådx(x) { const i = finn(x), x0 = px[i-1], x1 = px[i], t = (x - x0) / (x1 - x0);
+      return (ph[i] - ph[i-1]) * Math.PI * Math.sin(Math.PI * t) / (2 * (x1 - x0)); },
+    topper(fra, til) { utvid(til); const r = [];
+      for (let i = 0; i < px.length; i++) if (px[i] >= fra && px[i] < til && ph[i] > 0) r.push([px[i], ph[i]]); return r; },
+  };
+}
+
+function nyBaat() { return { x: 0, y: 0, vx: 400, vy: 0, paa: true, luftTid: 0, vinkel: 0 }; }
+
+// Ett lite steg. Returnerer "fin" ved en fin landing.
+function steg(b, hav, hold, dt) {
+  let hendelse = null;
+  b.vy -= (FYS.g + (hold ? FYS.gHold : 0)) * dt;
+  b.vx += FYS.vind * dt;
+  const fart = Math.hypot(b.vx, b.vy);
+  const k = 1 - FYS.luft * fart * dt;
+  b.vx *= k; b.vy *= k;
+  b.x += b.vx * dt; b.y += b.vy * dt;
+  const s = hav.h(b.x);
+  if (b.y <= s) {
+    const d = hav.d(b.x), n = Math.hypot(1, d), tx = 1 / n, ty = d / n;
+    let vt = b.vx * tx + b.vy * ty;
+    if (!b.paa && b.luftTid > 0.2) {
+      const v = Math.hypot(b.vx, b.vy) || 1;
+      if (vt / v > 0.93 && d < 0) { vt *= FYS.finLandingBonus; hendelse = "fin"; }
+      else if (vt / v < 0.7) hendelse = "plask";
+    }
+    vt = Math.max(FYS.minFart, Math.min(FYS.maksFart, vt));
+    b.vx = vt * tx; b.vy = vt * ty; b.y = s;
+    b.paa = true; b.luftTid = 0;
+    b.vx *= 1 - FYS.vann * dt; b.vy *= 1 - FYS.vann * dt;
+  } else if (b.y - s > 3) {
+    b.paa = false; b.luftTid += dt;
+  }
+  if (b.vx < FYS.minFart * 0.8) b.vx = FYS.minFart * 0.8;
+  return hendelse;
+}
+/* ===== FYSIKK (slutt) ===== */
+
+/* =====================================================================
+   LAGRING: alle forsøk
+   ===================================================================== */
+function hentData() {
+  try { const d = JSON.parse(localStorage.getItem(LAGRING)); if (d && Array.isArray(d.forsok)) return d; } catch (e) {}
+  return { rekord: 0, forsok: [] };
+}
+function lagreData(d) { try { localStorage.setItem(LAGRING, JSON.stringify(d)); } catch (e) {} }
+let DATA = hentData();
+
+function medaljeHtml(meter) {
+  return MAAL.map(g => `<div class="${meter >= g.m ? "" : "av"}"><span class="m">${g.ikon}</span>${g.m} m</div>`).join("");
+}
+function listeHtml(nyIndex) {
+  if (!DATA.forsok.length) return "";
+  const rader = DATA.forsok.slice(-8).map((f, i, arr) => {
+    const nr = DATA.forsok.length - arr.length + i + 1;
+    const ikon = MAAL.filter(g => f.m >= g.m).map(g => g.ikon).pop() || "";
+    const rek = f.m === DATA.rekord ? " 🚩" : "";
+    return `<tr class="${nr - 1 === nyIndex ? "ny" : ""}"><td>Forsøk ${nr}</td><td>${f.m} m ${ikon}${rek}</td><td>⭐ ${f.s}</td></tr>`;
+  }).reverse().join("");
+  return `<tr><th colspan="3">Dine forsøk (🚩 = rekord)</th></tr>` + rader;
+}
+function visRekord() {
+  document.getElementById("rekord").innerHTML = DATA.rekord ? `🚩 Rekord<br>${DATA.rekord} m` : "";
+}
+
+/* =====================================================================
+   SPILLET
+   ===================================================================== */
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+function storrelse() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+}
+addEventListener("resize", storrelse); storrelse();
+
+let tilstand = "meny";  // meny | spill | solnedgang | skjell | slutt
+let hav = lagHav(1), baat = nyBaat(), tidIgjen = FYS.dagLengde, stjerner = [], antStj = 0;
+let hold = false, kamera = { x: 0, s: 1 }, sprut = [], sluttTimer = 0, passert = new Set();
+let tidSpilt = 0, beste = 0, skjellX = 0;
+
+function nyttForsok() {
+  hav = lagHav((Math.random() * 1e9) | 0);
+  baat = nyBaat(); tidIgjen = FYS.dagLengde; antStj = 0; sprut = []; passert = new Set(); tidSpilt = 0; skjellX = 0;
+  stjerner = [];
+  for (const [x, h] of hav.topper(600, 60000)) if (Math.random() < 0.55) stjerner.push({ x, y: h + 110 + Math.random() * 170, tatt: false });
+  document.getElementById("stjTall").textContent = "0";
+  tilstand = "spill";
+  document.getElementById("start").classList.add("skjult");
+  document.getElementById("slutt").classList.add("skjult");
+  visRekord();
+}
+
+/* ---- Lyd (enkle pip) ---- */
+let AC = null;
+function pip(f, t = 0.12, type = "sine", vol = 0.15) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + t);
+    o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + t);
+  } catch (e) {}
+}
+
+/* ---- Rop på skjermen ---- */
+let ropTimer = null;
+function rop(tekst) {
+  const el = document.getElementById("rop"); el.textContent = tekst; el.classList.add("vis");
+  clearTimeout(ropTimer); ropTimer = setTimeout(() => el.classList.remove("vis"), 1100);
+}
+
+/* ---- Kontroller: hold nede ---- */
+const holdTaster = new Set(["Space", "ArrowDown", "KeyS"]);
+addEventListener("keydown", e => {
+  if (holdTaster.has(e.code)) { e.preventDefault(); if (tilstand === "spill") hold = true; }
+  if ((e.code === "Enter" || e.code === "Space") && tilstand === "meny" && !e.repeat) { e.preventDefault(); nyttForsok(); }
+});
+addEventListener("keyup", e => { if (holdTaster.has(e.code)) hold = false; });
+cv.addEventListener("pointerdown", e => { if (tilstand === "spill") hold = true; });
+addEventListener("pointerup", () => hold = false);
+addEventListener("pointercancel", () => hold = false);
+addEventListener("blur", () => hold = false);
+document.getElementById("startKnapp").onclick = () => nyttForsok();
+document.getElementById("igjenKnapp").onclick = () => nyttForsok();
+
+function meter() { return Math.max(0, Math.floor(baat.x / FYS.pxPerMeter)); }
+
+function oppdater(dt) {
+  if (tilstand === "spill" || tilstand === "solnedgang") {
+    tidSpilt += dt;
+    if (tilstand === "spill") {
+      tidIgjen -= dt;
+      if (tidIgjen <= 0) { tidIgjen = 0; tilstand = "solnedgang"; sluttTimer = 0; hold = false; rop("Solen går ned 🌅"); }
+    }
+    const n = 4, h = dt / n;
+    for (let i = 0; i < n; i++) {
+      const hend = steg(baat, hav, tilstand === "spill" && hold, h);
+      if (hend === "fin") { rop("Fin landing! ✨"); pip(880, 0.15, "triangle"); lagSprut(baat.x, baat.y, 14); }
+      else if (hend === "plask") { pip(160, 0.15, "sawtooth", 0.06); lagSprut(baat.x, baat.y, 22); }
+    }
+    if (tilstand === "solnedgang") {
+      // Båten bremser rolig ned
+      baat.vx *= Math.pow(0.35, dt); baat.vy = Math.min(baat.vy, baat.vx * hav.d(baat.x) + 1);
+      sluttTimer += dt;
+      if (sluttTimer > 2.2) avslutt();
+    }
+    // stjerner
+    for (const s of stjerner) if (!s.tatt && Math.abs(s.x - baat.x) < 70 && Math.abs(s.y - (baat.y + 40)) < 85) {
+      s.tatt = true; antStj++; if (tilstand === "spill") tidIgjen = Math.min(FYS.dagLengde, tidIgjen + FYS.stjerneTid);
+      document.getElementById("stjTall").textContent = antStj; pip(1200 + antStj * 20, 0.12);
+    }
+    // mål underveis
+    const m = meter();
+    for (const g of MAAL) if (m >= g.m && !passert.has(g.m)) {
+      passert.add(g.m); rop(g.m === MAAL[0].m ? `${g.m} m! Skjellet er nær! ${g.ikon}` : `${g.m} m! ${g.ikon}`);
+      pip(660, .12); setTimeout(() => pip(990, .2), 120);
+    }
+    if (DATA.rekord && m === DATA.rekord + 1 && !passert.has("rek")) { passert.add("rek"); rop("NY REKORD! 🚩"); pip(1320, .25, "triangle"); }
+  } else if (tilstand === "skjell") {
+    sluttTimer += dt;
+    // Havet roer seg, båten seiler bort til skjellet og inn i åpningen
+    hav.demp.k = Math.min(1, sluttTimer / 1.2);
+    const mal = skjellX - 150;
+    if (sluttTimer > 0.8) baat.x = Math.min(mal, baat.x + 380 * dt);
+    baat.y = hav.h(baat.x); baat.paa = true;
+    baat.inni = Math.max(0, Math.min(1, 1 - (mal - baat.x) / 160));
+    if (baat.inni >= 1 && !baat.sagt) { baat.sagt = true; pip(523, .15); setTimeout(() => pip(659, .15), 150); setTimeout(() => pip(784, .3), 300); }
+    if (sluttTimer > 6) visSlutt(true);
+  }
+  // sprut
+  for (const p of sprut) { p.vy -= 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.liv -= dt; }
+  sprut = sprut.filter(p => p.liv > 0);
+}
+
+function lagSprut(x, y, n) {
+  for (let i = 0; i < n; i++) sprut.push({ x, y, vx: (Math.random() - 0.3) * 400, vy: 150 + Math.random() * 350, liv: 0.6 + Math.random() * 0.4 });
+}
+
+let sisteForsok = -1, nySiste = false;
+function avslutt() {
+  const m = meter();
+  nySiste = m > DATA.rekord;
+  if (nySiste) DATA.rekord = m;
+  DATA.forsok.push({ m, s: antStj, t: Date.now() });
+  if (DATA.forsok.length > 200) DATA.forsok = DATA.forsok.slice(-200);
+  sisteForsok = DATA.forsok.length - 1;
+  lagreData(DATA);
+  visRekord();
+  if (m >= MAAL[0].m) {
+    tilstand = "skjell"; sluttTimer = 0; skjellX = baat.x + 1000; baat.inni = 0; hav.demp.x0 = baat.x + 150;
+    rop("Kjempeskjellet! 🐚");
+  } else visSlutt(false);
+}
+
+function visSlutt(klarte) {
+  tilstand = "slutt";
+  const m = DATA.forsok[sisteForsok].m;
+  const neste = MAAL.find(g => m < g.m);
+  document.getElementById("sluttTittel").textContent =
+    klarte ? (nySiste ? "Ny rekord! Du kom til skjellet! 🐚" : "Du kom til kjempeskjellet! 🐚")
+           : (nySiste ? "Ny rekord! 🚩" : "Solen gikk ned 🌅");
+  let tekst = `Du seilte <b>${m} meter</b> og tok <b>${antStj}</b> ⭐.`;
+  if (!klarte) tekst += ` Du trenger <b>${MAAL[0].m - m} meter</b> til for å nå skjellet. Prøv igjen!`;
+  else if (neste) tekst += ` Klarer du ${neste.m} meter? ${neste.ikon}`;
+  else tekst += " Du er en ekte halvgud-sjømann! 🏆";
+  document.getElementById("sluttTekst").innerHTML = tekst;
+  document.getElementById("sluttMedaljer").innerHTML = medaljeHtml(m);
+  document.getElementById("sluttListe").innerHTML = listeHtml(sisteForsok);
+  document.getElementById("slutt").classList.remove("skjult");
+  setTimeout(() => document.getElementById("igjenKnapp").focus(), 50);
+}
+
+/* =====================================================================
+   TEGNING
+   ===================================================================== */
+function tegn() {
+  const s = kamera.s;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // Kamera: båten litt til venstre, zoom ut når den hopper høyt
+  const bunn = -260;
+  const trengs = Math.max(620, baat.y + 260 - bunn);
+  const malS = H / trengs;
+  kamera.s += (malS - kamera.s) * 0.08;
+  const malX = baat.x - (W * 0.3) / kamera.s;
+  kamera.x = tilstand === "skjell" ? kamera.x + (skjellX - W * 0.6 / kamera.s - kamera.x) * 0.04 : malX;
+  const sx = x => (x - kamera.x) * kamera.s;
+  const sy = y => H - (y - bunn) * kamera.s;
+
+  // Himmel / bakgrunn (speilet flis for å unngå skjøter)
+  if (klar(IMG.hav)) {
+    const bh = H * 1.0, bw = bh * IMG.hav.naturalWidth / IMG.hav.naturalHeight;
+    const off = -((kamera.x * 0.06) % (bw * 2));
+    for (let x = off - bw * 2; x < W; x += bw * 2) {
+      ctx.drawImage(IMG.hav, x, 0, bw, bh);
+      ctx.save(); ctx.translate(x + bw * 2, 0); ctx.scale(-1, 1); ctx.drawImage(IMG.hav, 0, 0, bw, bh); ctx.restore();
+    }
+  } else { ctx.fillStyle = "#8fd3ff"; ctx.fillRect(0, 0, W, H); }
+
+  // Solnedgang: blir oransje/mørkere når dagen går mot slutten
+  const kveld = 1 - tidIgjen / FYS.dagLengde;
+  if (kveld > 0.5) {
+    const a = (kveld - 0.5) * 2;
+    ctx.fillStyle = `rgba(255,120,40,${0.28 * a})`; ctx.fillRect(0, 0, W, H);
+    if (tilstand === "solnedgang" || (tilstand === "slutt" && kveld >= 1)) { ctx.fillStyle = `rgba(40,10,60,${Math.min(0.35, sluttTimer * 0.15)})`; ctx.fillRect(0, 0, W, H); }
+  }
+
+  // Målbøyer i havet
+  for (const g of MAAL) tegnBoye(g.m * FYS.pxPerMeter, `${g.ikon} ${g.m} m`, "#ffd34d", sx, sy);
+  if (DATA.rekord > 0) tegnBoye(DATA.rekord * FYS.pxPerMeter, "🚩 Rekord", "#ff7a59", sx, sy);
+
+  // Stjerner
+  const t = performance.now() / 1000;
+  for (const st of stjerner) {
+    if (st.tatt) continue;
+    const x = sx(st.x); if (x < -80 || x > W + 80) continue;
+    const r = 34 * kamera.s * (1 + 0.08 * Math.sin(t * 5 + st.x));
+    if (klar(IMG.stjerne)) ctx.drawImage(IMG.stjerne, x - r, sy(st.y) - r, r * 2, r * 2);
+  }
+
+  // Kjempeskjellet (på slutten) - stiger opp av havet, åpningen mot båten
+  const visSkjell = tilstand === "skjell" || (tilstand === "slutt" && skjellX);
+  if (visSkjell && klar(IMG.skjell)) {
+    const hgt = 460 * kamera.s, bw = hgt * IMG.skjell.naturalWidth / IMG.skjell.naturalHeight;
+    const opp = tilstand === "skjell" ? Math.min(1, sluttTimer / 1.2) : 1;
+    ctx.save(); ctx.translate(sx(skjellX), sy(hav.h(skjellX) - 150 - (1 - opp) * 420)); ctx.scale(-1, 1);
+    ctx.drawImage(IMG.skjell, -bw * 0.3, -hgt, bw, hgt); ctx.restore();
+  }
+
+  // Båten
+  ctx.globalAlpha = 1 - (baat.inni || 0) * (tilstand !== "spill" ? 1 : 0);
+  tegnBaat(sx(baat.x), sy(baat.y), kamera.s * (1 - 0.35 * (baat.inni || 0)));
+  ctx.globalAlpha = 1;
+
+  // Havet (foran båtens bunn)
+  const steg = 6;
+  const grad = ctx.createLinearGradient(0, sy(200), 0, H);
+  grad.addColorStop(0, "#2fb7e8"); grad.addColorStop(0.5, "#137fc0"); grad.addColorStop(1, "#0a4a86");
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W + steg; x += steg) ctx.lineTo(x, sy(hav.h(kamera.x + x / kamera.s) - 14));
+  ctx.lineTo(W + steg, H); ctx.closePath(); ctx.fillStyle = grad; ctx.globalAlpha = 0.93; ctx.fill(); ctx.globalAlpha = 1;
+  // skum på toppen
+  ctx.beginPath();
+  for (let x = 0; x <= W + steg; x += steg) { const y = sy(hav.h(kamera.x + x / kamera.s) - 14); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = Math.max(3, 7 * kamera.s); ctx.lineJoin = "round"; ctx.stroke();
+  // små bølgestreker inni vannet
+  ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 3;
+  for (let i = 0; i < 14; i++) {
+    const wx = Math.floor(kamera.x / 260) * 260 + i * 260 + 90;
+    const x = sx(wx), y = sy(hav.h(wx) - 70 - (i % 3) * 45);
+    ctx.beginPath(); ctx.arc(x, y, 14 * kamera.s, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  }
+
+  // Sprut
+  ctx.fillStyle = "rgba(255,255,255,.9)";
+  for (const p of sprut) { ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), 6 * kamera.s * Math.max(.3, p.liv), 0, 7); ctx.fill(); }
+}
+
+function tegnBoye(wx, tekst, farge, sx, sy) {
+  const x = sx(wx); if (x < -150 || x > W + 150) return;
+  const s = kamera.s, by = sy(hav.h(wx) - 6);
+  ctx.fillStyle = "#6b4a2b"; ctx.fillRect(x - 4 * s, by - 190 * s, 8 * s, 190 * s);
+  ctx.fillStyle = farge; ctx.beginPath(); ctx.moveTo(x + 4 * s, by - 190 * s); ctx.lineTo(x + 70 * s, by - 165 * s); ctx.lineTo(x + 4 * s, by - 140 * s); ctx.fill();
+  ctx.font = `800 ${Math.max(16, 28 * s)}px ${getComputedStyle(document.body).fontFamily}`;
+  ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.fillStyle = "#fff";
+  ctx.strokeText(tekst, x, by - 205 * s); ctx.fillText(tekst, x, by - 205 * s);
+  ctx.fillStyle = farge; ctx.beginPath(); ctx.ellipse(x, by, 26 * s, 12 * s, 0, 0, 7); ctx.fill();
+}
+
+function tegnBaat(x, y, s) {
+  // Vinkel følger bølgen / farten
+  const malV = baat.paa ? Math.atan(hav.d(baat.x)) : Math.max(-0.9, Math.min(0.9, Math.atan2(baat.vy, baat.vx)));
+  baat.vinkel += (malV - baat.vinkel) * 0.25;
+  const hb = 190 * s, bb = hb * (klar(IMG.baat) ? IMG.baat.naturalWidth / IMG.baat.naturalHeight : 0.85);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-baat.vinkel);
+  if (hold && tilstand === "spill") { ctx.shadowColor = "#5fe08a"; ctx.shadowBlur = 24; }
+  if (klar(IMG.baat)) {
+    ctx.save(); ctx.scale(-1, 1);   // båten ser mot høyre
+    ctx.drawImage(IMG.baat, -bb / 2, -hb * 0.86, bb, hb); ctx.restore();
+  }
+  // halvguden står bak i båten (huker seg når man holder)
+  if (klar(IMG.halvgud)) {
+    const hh = 100 * s, hw = hh * IMG.halvgud.naturalWidth / IMG.halvgud.naturalHeight;
+    const huk = hold && tilstand === "spill" ? 0.82 : 1;
+    ctx.drawImage(IMG.halvgud, -bb * 0.42, -hb * 0.22 - hh * huk, hw, hh * huk);
+  }
+  ctx.restore();
+}
+
+/* ---- HUD ---- */
+const elMeter = document.getElementById("meter"), elFyll = document.getElementById("tidFyll"), elHjelp = document.getElementById("hjelp");
+function hud() {
+  const vist = (tilstand === "skjell" || tilstand === "slutt") && DATA.forsok[sisteForsok] ? DATA.forsok[sisteForsok].m : meter();
+  elMeter.innerHTML = `${vist} <small>m</small>`;
+  elFyll.style.width = (100 * tidIgjen / FYS.dagLengde) + "%";
+  // Hjelpeskilt: grønt HOLD når båten skal ned, rødt SLIPP på vei opp
+  if (tilstand === "spill") {
+    const d = baat.paa ? hav.d(baat.x) : baat.vy / Math.max(1, baat.vx);
+    elHjelp.classList.remove("borte");
+    if (d < -0.05) { elHjelp.className = "hud ned"; elHjelp.textContent = "⬇️ HOLD"; }
+    else if (d > 0.05) { elHjelp.className = "hud opp"; elHjelp.textContent = "⬆️ SLIPP"; }
+    else { elHjelp.className = "hud"; elHjelp.textContent = baat.paa ? "…" : "⬇️ HOLD"; if (!baat.paa) elHjelp.className = "hud ned"; }
+  } else elHjelp.className = "hud borte";
+}
+
+let forrige = performance.now();
+function loop(n) {
+  const dt = Math.min(0.05, (n - forrige) / 1000); forrige = n;
+  if (tilstand !== "meny" && tilstand !== "slutt") oppdater(dt);
+  else { // rolig seiling i bakgrunnen på menyen
+    if (tilstand === "meny") { baat.x += 140 * dt; baat.y = hav.h(baat.x); baat.paa = true; }
+    for (const p of sprut) p.liv -= dt;
+  }
+  tegn(); hud();
+  requestAnimationFrame(loop);
+}
+
+document.getElementById("startMedaljer").innerHTML = medaljeHtml(DATA.rekord);
+document.getElementById("startListe").innerHTML = listeHtml(-1);
+visRekord();
+requestAnimationFrame(loop);
+</script>
+</body></html>

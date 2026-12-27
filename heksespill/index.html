@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="no"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Grr og det forheksete slottet</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../felles/ikoner/ikon-192.png">
+<link rel="apple-touch-icon" href="../felles/ikoner/ikon-180.png">
+<script src="../felles/app.js" data-retning="landscape"></script>
+<meta name="description" content="Et eventyrspill for barn der den lille trollmannen Grr bruker tryllestav og formler mot slemme hekser, trollmenn og edderkopper, slår en kjempeedderkopp, får et kosteskaft som flyr 1000 km/t og redder tre prinsesser fra heksa i det forheksete slottet. Plattformspill sett fra siden med flybaner, filmer mellom banene og fargerik tegneseriegrafikk. Kan styres med berøring, tastatur eller Xbox-kontroll.">
+<link rel="stylesheet" href="../felles/skrift.css">
+<style>
+/* Heksespillet: Grr og det forheksete slottet. Knuts historie, desember 2026. */
+:root{
+  --natt:#2a1f4e; --panel:#43307a; --lys:#fff7e6; --gull:#ffd34d; --gronn:#5fe08a; --rod:#ff7a59;
+  --font:"Baloo 2","Trebuchet MS",system-ui,sans-serif; color-scheme:dark;
+}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--natt);color:var(--lys);font-family:var(--font);
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.skjult{display:none !important}
+button{font-family:var(--font)}
+/* Formel-knapper (trykk, eller se hvilken knapp som gjør hva) */
+#formler{position:fixed;z-index:5;right:max(10px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  display:flex;flex-direction:row-reverse;align-items:flex-end;gap:6px}
+.fk{position:relative;width:56px;height:56px;border-radius:50%;border:3px solid var(--lys);background:rgba(67,48,122,.8);
+  padding:0;display:flex;align-items:center;justify-content:center;color:var(--lys);cursor:pointer;touch-action:none;overflow:hidden}
+.fk img{width:40px;height:40px;object-fit:contain;pointer-events:none}
+.fk b{position:absolute;bottom:-1px;left:0;right:0;font-size:13px;line-height:1.1;background:rgba(0,0,0,.55);pointer-events:none}
+.fk .cd{position:absolute;inset:0;background:rgba(0,0,0,.55);transform-origin:bottom;pointer-events:none}
+.fk.stor{width:68px;height:68px}
+.fk.hopp{background:rgba(95,224,138,.75);font-size:30px;font-weight:800}
+.fk:active{transform:scale(.94)}
+#venstreHjelp{position:fixed;z-index:5;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));
+  font-size:15px;opacity:.75;text-shadow:0 2px 0 rgba(0,0,0,.6);pointer-events:none}
+#topp{position:fixed;z-index:6;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));display:flex;gap:8px}
+#topp button{width:46px;height:46px;border-radius:50%;border:3px solid var(--lys);background:rgba(67,48,122,.8);color:var(--lys);font-size:22px;cursor:pointer}
+/* Tekst i filmene */
+#filmTekst{position:fixed;z-index:6;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(900px,calc(100% - 28px));
+  box-sizing:border-box;background:rgba(30,18,60,.85);border:3px solid var(--lys);border-radius:20px;padding:10px 18px;
+  font-size:clamp(19px,3.4vw,28px);line-height:1.25;text-align:center}
+#filmTekst small{display:block;font-size:14px;opacity:.7;margin-top:2px}
+#rop{position:fixed;z-index:6;top:24%;left:50%;transform:translate(-50%,-50%);font-size:clamp(28px,5.5vw,50px);font-weight:800;color:var(--gull);
+  text-shadow:0 3px 0 rgba(0,0,0,.55);opacity:0;transition:opacity .25s;white-space:nowrap;pointer-events:none}
+#rop.vis{opacity:1}
+.overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(30,18,60,.72);
+  padding:14px max(14px,env(safe-area-inset-right,0px)) 14px max(14px,env(safe-area-inset-left,0px));box-sizing:border-box}
+.kort{background:var(--panel);border:4px solid var(--lys);border-radius:26px;padding:16px 22px;max-width:700px;width:100%;max-height:100%;overflow:auto;box-sizing:border-box;text-align:center}
+.kort h1{font-size:clamp(28px,5.6vw,46px);margin:0;line-height:1.05;font-weight:800;text-wrap:balance}
+.kort p{font-size:clamp(17px,3.2vw,22px);margin:8px 0;line-height:1.3}
+.kort .figurer{display:flex;justify-content:center;align-items:flex-end;gap:6px}
+.kort .figurer img{height:min(120px,20vh)}
+.stor{font-weight:800;font-size:26px;padding:6px 32px;border-radius:40px;border:4px solid var(--lys);background:var(--gull);color:#3a2300;cursor:pointer;
+  box-shadow:0 5px 0 rgba(0,0,0,.35);margin:6px 4px 0}
+.stor.lilla{background:#c7a6ff}
+.stor:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.stor:focus-visible{outline:3px solid #9be7ff;outline-offset:3px}
+.kapitler{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+.kapitler button{font-weight:700;font-size:16px;padding:4px 12px;border-radius:20px;border:2px solid var(--lys);background:rgba(255,255,255,.12);color:var(--lys);cursor:pointer}
+.tast{opacity:.75;font-size:14px !important}
+#rett{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;text-align:center;background:var(--natt);font-size:24px;padding:24px}
+@media (max-height:520px){.fk{width:44px;height:44px}.fk img{width:30px;height:30px}.fk.stor{width:54px;height:54px}.fk b{font-size:10px}
+  .kort{padding:8px 14px}.kort p{margin:4px 0;font-size:16px}.kort .figurer img{height:64px}.stor{font-size:20px;padding:3px 24px}}
+@media (orientation:portrait) and (max-width:700px){#rett{display:flex}}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<div id="formler" class="skjult"></div>
+<div id="venstreHjelp" class="skjult"></div>
+<div id="topp"><button id="lydKnapp" aria-label="Lyd av eller på">🔊</button><button id="pauseKnapp" aria-label="Pause">⏸</button></div>
+<div id="filmTekst" class="skjult"></div>
+<div id="rop"></div>
+
+<div class="overlay" id="meny"><div class="kort">
+  <div class="figurer"><img src="bilder/grr.png" alt=""><img src="bilder/ulvar.png" alt=""><img src="bilder/kjempeedderkopp.png" alt=""><img src="bilder/skarnhild.png" alt=""></div>
+  <h1>Grr og det forheksete slottet</h1>
+  <p>Hjelp Grr å redde de tre prinsessene fra heksa Skarnhild!</p>
+  <button class="stor" id="spillKnapp">SPILL! 🪄</button>
+  <button class="stor lilla" id="nyttKnapp">Start på nytt</button>
+  <div class="kapitler" id="kapitler"></div>
+  <p class="tast">Xbox: joystick gå · A hopp · X skyt · B knus · Y løft · LB Kiro · RB Karu · RT fart · piler: boble, usynlig, bytte<br>
+  Tastatur: piler/WASD · mellomrom hopp · X skyt · C knus · V løft · Q Kiro · E Karu · 1 boble · 2 usynlig · 3 bytte</p>
+</div></div>
+
+<div class="overlay skjult" id="kort"><div class="kort">
+  <div class="figurer" id="kortBilder"></div>
+  <h1 id="kortTittel"></h1>
+  <p id="kortTekst"></p>
+  <button class="stor" id="kortKnapp">OK!</button>
+  <button class="stor lilla skjult" id="kortKnapp2"></button>
+</div></div>
+
+<div class="overlay skjult" id="pause"><div class="kort">
+  <h1>Pause</h1>
+  <button class="stor" id="fortsettKnapp">FORTSETT</button>
+  <button class="stor lilla" id="tilMenyKnapp">MENY</button>
+</div></div>
+<div id="rett">Snu skjermen på siden 🔄</div>
+
+<script>
+{
+/* =====================================================================
+   BILDER
+   ===================================================================== */
+const NAVN = ["grr","grrGaa","grrHopp","grrKast","grrKost","grrKostFort","grrAu","grrSover","grrUsynlig",
+  "ulvar","ulvarPeker","ulvarVinker","heks","heksKast","heksKost","trollmann","trollmannKast","slemBeseiret",
+  "edderkopp","edderkopp2","edderkoppHenger","kjempeedderkopp","kjempeedderkoppAngrep","kjempeedderkoppSkyter","kjempeedderkoppBeseiret","spindelvev","nettball",
+  "skarnhild","skarnhildLyn","skarnhildFlamme","skarnhildLoft","skarnhildBeseiret","slangestav","slangestavKuttet","lynbur","trone",
+  "prinsesse1Stein","prinsesse2Stein","prinsesse3Stein","prinsesse1","prinsesse2","prinsesse3","sovemur","slottsdor","trofe",
+  "skuddBla","knuseformel","trekkeformel","skyveformel","lofteformel","boble","bytteformel","usynligRoyk","skuddRod",
+  "hjerte","kasse","stein","lykt","formelbok","kosteskaft","flaggermus","stormsky","stjerne"];
+const BG = ["klippen","dalen","skogen","edderkopphulen","himmelen","slottet","slottsgang","tronsalen","slutten"];
+const IMG = {};
+for (const n of NAVN) { IMG[n] = new Image(); IMG[n].src = "bilder/" + n + ".png"; }
+for (const n of BG) { IMG["bg_" + n] = new Image(); IMG["bg_" + n].src = "bilder/bakgrunn-" + n + ".jpg"; }
+const klar = im => im && im.complete && im.naturalWidth > 0;
+const SRC = n => IMG[n].src;
+
+/* =====================================================================
+   FORMLER (knappoppsett)
+   ===================================================================== */
+const FORMLER = {
+  skudd:  { navn:"Skyteformelen",          pad:"X",  tast:"X", bilde:"skuddBla",     cd:0.28, tekst:"Skyter en blå stjerne." },
+  knuse:  { navn:"Knuseformelen",          pad:"B",  tast:"C", bilde:"knuseformel",  cd:0.7,  tekst:"Knuser steiner og slår hardt, men bare rett foran deg." },
+  lofte:  { navn:"Kadibandingas",          pad:"Y",  tast:"V", bilde:"lofteformel",  cd:0.6,  tekst:"Løfteformelen! Løfter kasser (stå oppå!) og fiender." },
+  kiro:   { navn:"Kiro",                   pad:"LB", tast:"Q", bilde:"trekkeformel", cd:0.8,  tekst:"Trekker ting til deg: hjerter, stjerner og fiender." },
+  karu:   { navn:"Karu",                   pad:"RB", tast:"E", bilde:"skyveformel",  cd:0.8,  tekst:"Skyver bort fiender, skudd og spindelvev." },
+  boble:  { navn:"Bobleformelen",          pad:"⬆",  tast:"1", bilde:"boble",        cd:1.0,  tekst:"Skyter en stor boble som tar med seg det den treffer." },
+  usynlig:{ navn:"Usynlighetsformelen",    pad:"⬅",  tast:"2", bilde:"usynligRoyk",  cd:10,   tekst:"Du blir usynlig i 4 sekunder. Ingen kan se eller treffe deg." },
+  bytte:  { navn:"Bytteformelen",          pad:"➡",  tast:"3", bilde:"bytteformel",  cd:1.2,  tekst:"Gjør fiender bittesmå, og kasser kjempestore." },
+};
+const REKKE = ["skudd","knuse","lofte","bytte","kiro","karu","boble","usynlig"];
+
+/* =====================================================================
+   HISTORIEN: filmer og baner i rekkefølge
+   ===================================================================== */
+const FILMER = {
+  intro:[
+    { bg:"klippen", fig:[["grr",.35],["ulvar",.62]], t:"Dette er Grr. Grr står på toppen av en kjempehøy klippe." },
+    { bg:"klippen", fig:[["grr",.35],["ulvarVinker",.62]], t:"Ulvar: Hei, Grr! Jeg er trollmannen Ulvar. Jeg skal vise deg veien." },
+    { bg:"slottet", fig:[["skarnhild",.68]], t:"Ulvar: Den slemme heksa Skarnhild har forhekset slottet sitt..." },
+    { bg:"slottet", fig:[["prinsesse1Stein",.3],["prinsesse2Stein",.5],["prinsesse3Stein",.7]], t:"Ulvar: ...og hun har gjort tre prinsesser til stein! Bare du kan redde dem." },
+    { bg:"klippen", fig:[["grrKast",.35],["ulvarPeker",.62]], t:"Ulvar: Her er tryllestaven din. Den første formelen er skyteformelen!", gir:["skudd"] },
+  ],
+  dalen:[ { bg:"dalen", fig:[["grr",.3],["ulvarPeker",.55]], t:"Ulvar: Nede i dalen bor slemme hekser og slemme trollmenn. Vær modig, Grr!" } ],
+  skogen:[
+    { bg:"skogen", fig:[["grr",.25],["edderkopp",.55],["edderkoppHenger",.74]], t:"Ulvar: Dette er edderkoppskogen. Her bor femten edderkopper..." },
+    { bg:"skogen", fig:[["grr",.22],["kjempeedderkopp",.66,.5]], t:"Ulvar: ...og en KJEMPEEDDERKOPP! Den vokter noe magisk." },
+  ],
+  kost:[
+    { bg:"edderkopphulen", fig:[["grr",.35],["kosteskaft",.6]], t:"Grr fikk kosteskaftet! Det kan fly 1000 kilometer i timen!" },
+    { bg:"himmelen", fig:[["grrKostFort",.45]], t:"Ulvar: Fly til slottet! Hold når du suser ned skyene, og slipp når du går opp. Du må komme 1000 meter." },
+  ],
+  ringer:[ { bg:"himmelen", fig:[["grrKost",.4],["ulvar",.7]], t:"Ulvar: Slottsporten er lukket med magi. Fly gjennom 15 gylne ringer, så åpner den seg! Trykk for å fly opp." } ],
+  slottet:[
+    { bg:"slottet", fig:[["grr",.3]], t:"Grr kom fram til det forheksete slottet. Porten gikk opp!" },
+    { bg:"slottsgang", fig:[["grr",.25],["sovemur",.62,.42]], t:"Ulvar: Inne i slottet er sovemuren. Alle som kommer nær den, sovner..." },
+  ],
+  tronsalen:[
+    { bg:"tronsalen", fig:[["grr",.22],["trone",.8,.42],["skarnhild",.66]], t:"Skarnhild: Hahaha! Ingen kan slå meg og slangestaven min!" },
+    { bg:"tronsalen", fig:[["grr",.22],["skarnhildLyn",.66]], t:"Ulvar: Hopp over lynene, Grr! Og bruk usynlighetsformelen hvis det blir for farlig." },
+  ],
+  slutt:[
+    { bg:"tronsalen", fig:[["grr",.2],["slangestavKuttet",.4,.16],["prinsesse1Stein",.58],["prinsesse2Stein",.72],["prinsesse3Stein",.86]], t:"Grr knuste slangestaven! All magien forsvant..." },
+    { bg:"tronsalen", fig:[["grr",.2],["prinsesse1",.58],["prinsesse2",.72],["prinsesse3",.86]], t:"...og prinsessene ble levende igjen!" },
+    { bg:"slutten", fig:[["prinsesse1",.18],["grr",.38],["ulvarVinker",.58],["prinsesse2",.76],["prinsesse3",.9]], t:"Prinsessene: Tusen takk, Grr! Du reddet oss!" },
+    { bg:"slutten", fig:[["trofe",.5,.4]], t:"SLUTT. Grr er den modigste trollmannen i hele verden! 🏆" },
+  ],
+};
+const STEG = [
+  { f:"intro" },
+  { b:"klippen", navn:"Klippen" },
+  { f:"dalen" },
+  { b:"dalen", navn:"Dalen" },
+  { f:"skogen" },
+  { b:"skogen", navn:"Edderkoppskogen" },
+  { b:"edderkopphulen", navn:"Kjempeedderkoppen" },
+  { f:"kost" },
+  { fly:1, navn:"Flyturen" },
+  { f:"ringer" },
+  { fly:2, navn:"Ringjakten" },
+  { f:"slottet" },
+  { b:"slottsgang", navn:"Slottet" },
+  { f:"tronsalen" },
+  { b:"tronsalen", navn:"Heksa Skarnhild" },
+  { f:"slutt" },
+];
+
+/* =====================================================================
+   BANENE (verden: 720 høy, bakken ved y = 615)
+   ===================================================================== */
+const VH = 720, GY = 615, G = 2200;
+const plattform = (x, y, w) => ({ type:"plattform", x, y, w, h:26 });
+const kasse = x => ({ type:"kasse", x, y:GY - 110, w:110, h:110, solid:true, y0:GY - 110, mal:GY - 110 });
+const stein = x => ({ type:"stein", x, y:GY - 210, w:170, h:210, solid:true });
+const vegg = (x, w, h) => ({ type:"vegg", x, y:GY - h, w, h, solid:true });
+const vev = x => ({ type:"vev", x, y:GY - 340, w:70, h:340, solid:true });
+const port = x => ({ type:"port", x, y:0, w:90, h:GY, solid:true });
+const sovemur = x => ({ type:"sovemur", x, y:GY - 330, w:250, h:330, solid:true });
+const ting = (type, x, y) => ({ type, x, y: y == null ? GY - 50 : y });
+const bok = (x, gir, y) => ({ type:"bok", x, y: y == null ? GY - 60 : y, gir });
+const lykt = x => ({ type:"lykt", x, y:GY });
+const fiende = (type, x, y) => ({ fiende:type, x, y: y == null ? GY : y });
+
+const NIVAER = {
+  klippen: { bg:"klippen", len:3400, mal:3280, ting:[
+      plattform(700, 480, 230), plattform(1000, 380, 220), ting("stjerne", 815, 430), ting("stjerne", 1110, 330), ting("stjerne", 1300),
+      fiende("heks", 1580), lykt(1780), bok(1980, ["knuse"]), stein(2300), ting("stjerne", 2600), ting("hjerte", 2650),
+      fiende("trollmann", 2850), ting("stjerne", 3050),
+    ], hint:[
+      { x:0, t:"Hei, Grr! Gå med joysticken eller pilene. Hopp med A!" },
+      { x:1200, t:"Se, en slem heks! Skyt henne med skyteformelen: X!" },
+      { x:1880, t:"En formelbok! Gå bort og ta den." },
+      { x:2100, t:"En stor stein! Gå helt bort til den og knus den med knuseformelen: B!" },
+      { x:2700, t:"En slem trollmann! Skyt ham!" },
+    ]},
+  dalen: { bg:"dalen", len:4500, mal:4380, ting:[
+      fiende("trollmann", 750), ting("stjerne", 900), fiende("heks", 1150), bok(1380, ["lofte"]),
+      kasse(1650), vegg(1780, 520, 300), ting("stjerne", 1900, 260), fiende("heks", 2150, GY - 300),
+      lykt(2480), bok(2650, ["bytte"]), ting("hjerte", 2800), fiende("heksKost", 3050, GY - 250), fiende("trollmann", 3350),
+      plattform(3500, 470, 200), ting("stjerne", 3600, 420), fiende("heks", 3800), ting("stjerne", 4100),
+    ], hint:[
+      { x:500, t:"En slem trollmann! Pass deg for de røde skuddene." },
+      { x:1300, t:"En ny formelbok! Ta den." },
+      { x:1500, t:"Muren er for høy! Hopp opp på kassa, og bruk løfteformelen Kadibandingas: Y!" },
+      { x:2560, t:"Bytteformelen gjør fiender bittesmå! Trykk pil høyre når du ser en fiende." },
+      { x:2900, t:"Pass deg, en heks på kosteskaft!" },
+    ]},
+  skogen: { bg:"skogen", len:5300, mal:5200, edderkopper:true, ting:[
+      bok(380, ["kiro","karu"]), vev(900),
+      fiende("edderkopp", 1200), fiende("henger", 1380), fiende("edderkopp", 1550), plattform(1650, 470, 200), fiende("edderkopp", 1850),
+      fiende("henger", 2050), lykt(2150), fiende("edderkopp", 2350), fiende("henger", 2550), ting("hjerte", 2650),
+      vev(2900), fiende("edderkopp", 3100), plattform(3200, 330, 200), ting("hjerte", 3300, 280), fiende("henger", 3350),
+      fiende("edderkopp", 3550), lykt(3650), fiende("henger", 3780), fiende("edderkopp", 3950), fiende("henger", 4150),
+      fiende("edderkopp", 4350), ting("stjerne", 4500), fiende("edderkopp", 4650), port(5020),
+    ], hint:[
+      { x:250, t:"To nye formler i boka! Kiro trekker ting til deg, og Karu skyver bort." },
+      { x:600, t:"Et spindelvev stenger veien! Blås det bort med Karu: RB!" },
+      { x:1050, t:"Edderkopper! Ta alle femten." },
+      { x:3050, t:"Et hjerte høyt oppe! Trekk det til deg med Kiro: LB!" },
+      { x:4800, t:"Det store nettet går bare bort når alle femten edderkoppene er tatt." },
+    ]},
+  edderkopphulen: { bg:"edderkopphulen", len:1600, mal:null, boss:"edderkopp", ting:[ lykt(150) ], hint:[
+      { x:0, t:"Kjempeedderkoppen! Skyt den. Blås bort nettkulene med Karu, og hopp unna når den hopper!" },
+    ]},
+  slottsgang: { bg:"slottsgang", len:3900, mal:3780, ting:[
+      bok(400, ["boble"]), sovemur(1300), lykt(1750), fiende("trollmann", 1950), ting("stjerne", 2100), fiende("heks", 2300),
+      bok(2550, ["usynlig"]), ting("hjerte", 2650), fiende("heksKost", 2900, GY - 250), fiende("trollmann", 3200), plattform(3350, 470, 200),
+      ting("stjerne", 3450, 420), fiende("heks", 3550),
+    ], hint:[
+      { x:250, t:"Bobleformelen! Ta boka." },
+      { x:700, t:"Der er sovemuren! Ikke gå for nær, da sovner du. Skyt en boble på den: pil opp!" },
+      { x:2450, t:"Usynlighetsformelen! Pil venstre. Da kan ingen se deg." },
+      { x:3650, t:"Tronsalen er rett fram!" },
+    ]},
+  tronsalen: { bg:"tronsalen", len:1700, mal:null, boss:"heks", ting:[ lykt(150) ], hint:[
+      { x:0, t:"Der er Skarnhild! Skyt henne. Hopp over lynene, og løp vekk fra lynburet!" },
+    ]},
+};
+
+/* =====================================================================
+   LAGRING
+   ===================================================================== */
+const LAGRING = "heksespill-v1";
+function hentData() { try { const d = JSON.parse(localStorage.getItem(LAGRING)); if (d && typeof d.steg === "number") return d; } catch (e) {} return { steg:0, lengst:0 }; }
+function lagre() { try { localStorage.setItem(LAGRING, JSON.stringify(DATA)); } catch (e) {} }
+let DATA = hentData();
+
+/* =====================================================================
+   SKJERM, LYD, TALE
+   ===================================================================== */
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1, S = 1;
+function storrelse() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; S = H / VH; }
+addEventListener("resize", storrelse); storrelse();
+const FONT = '"Baloo 2","Trebuchet MS",sans-serif';
+
+let lyd = true, AC = null;
+function pip(f, t = 0.12, type = "sine", vol = 0.14) {
+  if (!lyd) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + t);
+    o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + t);
+  } catch (e) {}
+}
+let stemme = null;
+function finnStemme() { try { const v = speechSynthesis.getVoices(); stemme = v.find(x => /^(nb|no|nn)/i.test(x.lang)) || null; } catch (e) {} }
+try { finnStemme(); speechSynthesis.onvoiceschanged = finnStemme; } catch (e) {}
+function si(tekst) {
+  if (!lyd || !stemme) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(tekst.replace(/[^\p{L}\p{N}\s.,!?:'-]/gu, "")); u.voice = stemme; u.lang = stemme.lang; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {}
+}
+document.getElementById("lydKnapp").onclick = e => { lyd = !lyd; e.currentTarget.textContent = lyd ? "🔊" : "🔇"; if (!lyd) try { speechSynthesis.cancel(); } catch (x) {} };
+let ropTimer = null;
+function rop(tekst, tid = 1300) {
+  const el = document.getElementById("rop"); el.textContent = tekst; el.classList.add("vis");
+  clearTimeout(ropTimer); ropTimer = setTimeout(() => el.classList.remove("vis"), tid);
+}
+
+/* =====================================================================
+   KONTROLLER (tastatur, berøring, Xbox)
+   ===================================================================== */
+const holdtT = {}, holdtP = {}, trykket = new Set();
+const holdt = k => !!(holdtT[k] || holdtP[k]);
+function ned(kilde, k) { if (!holdt(k)) trykket.add(k); kilde[k] = true; }
+function opp(kilde, k) { kilde[k] = false; }
+const TASTER = {
+  ArrowLeft:"venstre", KeyA:"venstre", ArrowRight:"hoyre", KeyD:"hoyre", Space:"hopp", ArrowUp:"hopp", KeyW:"hopp", ArrowDown:"ned", KeyS:"ned",
+  KeyX:"skudd", KeyJ:"skudd", KeyC:"knuse", KeyK:"knuse", KeyV:"lofte", KeyL:"lofte", KeyQ:"kiro", KeyU:"kiro", KeyE:"karu", KeyO:"karu",
+  Digit1:"boble", Digit2:"usynlig", Digit3:"bytte", Enter:"ok", Escape:"pause", KeyP:"pause", ShiftLeft:"fart", ShiftRight:"fart",
+};
+addEventListener("keydown", e => { const k = TASTER[e.code]; if (!k) return; e.preventDefault(); if (!e.repeat) ned(holdtT, k); });
+addEventListener("keyup", e => { const k = TASTER[e.code]; if (k) opp(holdtT, k); });
+addEventListener("blur", () => { for (const k in holdtT) holdtT[k] = false; });
+// Xbox: standard knappeoppsett
+const PAD = { 0:"hopp", 1:"knuse", 2:"skudd", 3:"lofte", 4:"kiro", 5:"karu", 7:"fart", 12:"boble", 14:"usynlig", 15:"bytte", 9:"pause" };
+let padAkse = 0;
+function lesPad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const naa = {}; padAkse = 0;
+  for (const p of pads) {
+    if (!p) continue;
+    for (const i in PAD) { const b = p.buttons[i]; if (b && (b.pressed || b.value > 0.3)) naa[PAD[i]] = true; }
+    if (Math.abs(p.axes[0] || 0) > 0.25) padAkse = p.axes[0];
+  }
+  for (const k of new Set([...Object.keys(naa), ...Object.keys(holdtP)])) { if (naa[k] && !holdtP[k]) ned(holdtP, k); else if (!naa[k] && holdtP[k]) opp(holdtP, k); }
+}
+// Berøring: joystick på venstre side, knapper på høyre
+let joy = null, joyAkse = 0, beroring = false, skjermHold = false;
+cv.addEventListener("pointerdown", e => {
+  if (e.pointerType !== "mouse") beroring = true;
+  if (modus === "bane" && e.clientX < W * 0.5) { joy = { id:e.pointerId, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY }; joyAkse = 0; }
+  else { skjermHold = true; trykket.add("trykk"); }
+});
+addEventListener("pointermove", e => { if (joy && e.pointerId === joy.id) { joy.x = e.clientX; joy.y = e.clientY; joyAkse = Math.max(-1, Math.min(1, (joy.x - joy.x0) / 60)); } });
+function slipp(e) { if (joy && e.pointerId === joy.id) { joy = null; joyAkse = 0; } else skjermHold = false; }
+addEventListener("pointerup", slipp); addEventListener("pointercancel", slipp);
+const tatt = k => { if (trykket.has(k)) { trykket.delete(k); return true; } return false; };
+const okTrykk = () => tatt("ok") || tatt("hopp") || tatt("skudd") || tatt("trykk");
+
+/* ---- Formel-knappene på skjermen ---- */
+const elFormler = document.getElementById("formler");
+let knappeSett = "";
+function byggKnapper() {
+  const har = REKKE.filter(f => spill.formler.has(f));
+  const nokkel = har.join(",") + (beroring ? "+t" : "");
+  if (nokkel === knappeSett) return; knappeSett = nokkel;
+  elFormler.innerHTML = "";
+  const lag = (k, inner, klasse) => {
+    const b = document.createElement("button"); b.className = "fk " + (klasse || ""); b.dataset.k = k; b.innerHTML = inner;
+    b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); beroring = beroring || e.pointerType !== "mouse"; ned(holdtT, k); b.setPointerCapture && b.setPointerCapture(e.pointerId); });
+    const av = e => { opp(holdtT, k); }; b.addEventListener("pointerup", av); b.addEventListener("pointercancel", av); b.addEventListener("lostpointercapture", av);
+    elFormler.appendChild(b);
+  };
+  lag("hopp", "⬆<b>A</b>", "stor hopp");
+  for (const f of har) lag(f, `<img src="${SRC(FORMLER[f].bilde)}" alt=""><b>${beroring ? "" : FORMLER[f].pad + " / " + FORMLER[f].tast}</b><span class="cd"></span>`, f === "skudd" ? "stor" : "");
+}
+function oppdaterKnapper() {
+  for (const b of elFormler.children) {
+    const k = b.dataset.k, cd = b.querySelector(".cd"); if (!cd) continue;
+    const f = FORMLER[k]; const r = Math.max(0, spill.cd[k] || 0) / f.cd;
+    cd.style.transform = `scaleY(${r})`;
+  }
+}
+
+/* =====================================================================
+   SPILLTILSTAND
+   ===================================================================== */
+let modus = "meny";   // meny | film | bane | fly | kort | pause
+let stegNr = 0;
+const spill = { formler:new Set(), cd:{} };
+let niva = null, grr = null, fiender = [], skudd = [], effekter = [], gnister = [], boss = null, camX = 0;
+let ulvar = { x:0, y:GY, sier:"", sierTid:0, puff:0 };
+
+function formlerFor(nr) {
+  const s = new Set();
+  for (let i = 0; i < nr; i++) {
+    const st = STEG[i];
+    if (st.f) for (const sc of FILMER[st.f]) if (sc.gir) sc.gir.forEach(x => s.add(x));
+    if (st.b) for (const t of NIVAER[st.b].ting) if (t.type === "bok") t.gir.forEach(x => s.add(x));
+  }
+  return s;
+}
+function gaaTilSteg(nr) {
+  stegNr = nr; DATA.steg = nr; DATA.lengst = Math.max(DATA.lengst || 0, nr); lagre();
+  spill.formler = formlerFor(nr); spill.cd = {};
+  skjul("meny"); skjul("kort"); skjul("pause"); skjul("filmTekst"); skjul("formler"); skjul("venstreHjelp");
+  try { speechSynthesis.cancel(); } catch (e) {}
+  if (nr >= STEG.length) { DATA.steg = 0; lagre(); visMeny(); return; }
+  const st = STEG[nr];
+  if (st.f) startFilm(st.f);
+  else if (st.b) startBane(st.b);
+  else if (st.fly) startFly(st.fly);
+}
+const nesteSteg = () => gaaTilSteg(stegNr + 1);
+const vis = id => document.getElementById(id).classList.remove("skjult");
+const skjul = id => document.getElementById(id).classList.add("skjult");
+
+/* =====================================================================
+   FILM
+   ===================================================================== */
+let film = null;
+function startFilm(id) { modus = "film"; film = { scener:FILMER[id], i:0, t:0 }; visScene(); }
+function visScene() {
+  const sc = film.scener[film.i]; film.t = 0;
+  const el = document.getElementById("filmTekst");
+  el.innerHTML = ""; el.append(sc.t); const sm = document.createElement("small"); sm.textContent = "Trykk for å gå videre ▶"; el.append(sm);
+  vis("filmTekst"); si(sc.t);
+}
+function oppdaterFilm(dt) {
+  film.t += dt;
+  if (okTrykk() && film.t > 0.35) {
+    const sc = film.scener[film.i];
+    if (sc.gir) for (const f of sc.gir) spill.formler.add(f);
+    film.i++;
+    if (film.i >= film.scener.length) { skjul("filmTekst"); nesteSteg(); }
+    else visScene();
+  }
+}
+function tegnBakgrunnCover(navn) {
+  const im = IMG["bg_" + navn];
+  if (!klar(im)) { ctx.fillStyle = "#3b2a6b"; ctx.fillRect(0, 0, W, H); return; }
+  const s = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+  const w = im.naturalWidth * s, h = im.naturalHeight * s;
+  ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+}
+function tegnFilm() {
+  const sc = film.scener[film.i];
+  tegnBakgrunnCover(sc.bg);
+  const bunn = H * 0.84, inn = Math.min(1, film.t * 3);
+  for (const [n, fx, fh] of sc.fig) {
+    const im = IMG[n]; if (!klar(im)) continue;
+    const h = H * (fh || 0.36), w = h * im.naturalWidth / im.naturalHeight;
+    const bob = Math.sin(performance.now() / 400 + fx * 9) * 3;
+    ctx.globalAlpha = inn;
+    ctx.drawImage(im, W * fx - w / 2, bunn - h + bob + (1 - inn) * 20, w, h);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* =====================================================================
+   BANE: oppstart
+   ===================================================================== */
+function startBane(id) {
+  modus = "bane";
+  const d = NIVAER[id];
+  niva = { id, ...d, ting:d.ting.filter(t => !t.fiende).map(t => ({ ...t })), hintI:0, tatt:0, totalEdd:0, ferdig:false, ferdigTid:0 };
+  fiender = d.ting.filter(t => t.fiende).map(lagFiende);
+  niva.totalEdd = fiender.filter(f => f.edd).length;
+  grr = { x:120, y:GY, vx:0, vy:0, w:56, h:118, dir:1, hjerter:5, maks:5, usaarbar:0, kast:0, kastBilde:"grrKast", sover:0, sovn:0,
+          fast:0, usynlig:0, loftet:0, paa:null, stjerner:0, sjekk:120, gaaT:0, au:0 };
+  skudd = []; effekter = []; gnister = []; boss = null;
+  if (d.boss) lagBoss(d.boss);
+  ulvar = { x:40, y:GY, sier:"", sierTid:0, puff:0 };
+  camX = 0; byggKnapper(); vis("formler");
+  const vh = document.getElementById("venstreHjelp");
+  vh.textContent = beroring ? "← dra her for å gå →" : ""; vh.classList.toggle("skjult", !beroring);
+}
+function lagFiende(t) {
+  const f = { type:t.fiende, x:t.x, y:t.y, x0:t.x, vx:0, vy:0, dir:-1, t:Math.random() * 3, cd:1 + Math.random(), kast:0, stun:0, loftet:0, lille:false, dod:false, dodT:0, paa:null };
+  if (t.fiende === "heks" || t.fiende === "trollmann") Object.assign(f, { w:70, h:150, hp:3, fart:70, rekkevidde:200 });
+  if (t.fiende === "heksKost") Object.assign(f, { w:110, h:110, hp:2, fly:true, y0:t.y });
+  if (t.fiende === "edderkopp") Object.assign(f, { w:110, h:70, hp:2, fart:110, rekkevidde:260, edd:true });
+  if (t.fiende === "henger") Object.assign(f, { w:70, h:90, hp:1, fly:true, y0:GY - 200, edd:true });
+  return f;
+}
+function lagBoss(type) {
+  if (type === "edderkopp") boss = { type, x:1100, y:GY, vx:0, vy:0, w:250, h:180, hp:25, maks:25, dir:-1, tilstand:"gaa", t:0, angrep:0, paa:true, navn:"Kjempeedderkoppen" };
+  else boss = { type, x:1150, y:GY, vx:0, vy:0, w:110, h:220, hp:36, maks:36, dir:-1, tilstand:"vent", t:0, angrep:0, navn:"Skarnhild", side:1, bur:null };
+}
+
+/* =====================================================================
+   FYSIKK
+   ===================================================================== */
+const solide = () => niva.ting.filter(t => t.solid && !t.borte);
+const overlapp = (e, t) => e.x + e.w / 2 > t.x && e.x - e.w / 2 < t.x + t.w && e.y > t.y && e.y - e.h < t.y + t.h;
+function flytt(e, dt, tyngde = true) {
+  if (tyngde) { e.vy += G * dt; if (e.vy > 1500) e.vy = 1500; }
+  const sol = solide();
+  const px = e.x; e.x += e.vx * dt;
+  for (const t of sol) if (overlapp(e, t)) {
+    if (px + e.w / 2 <= t.x + 1) e.x = t.x - e.w / 2; else if (px - e.w / 2 >= t.x + t.w - 1) e.x = t.x + t.w + e.w / 2;
+    e.vegg = true;
+  }
+  const py = e.y; e.y += e.vy * dt; e.paa = null;
+  for (const t of sol) if (overlapp(e, t)) {
+    if (py <= t.y + 2) { e.y = t.y; e.vy = Math.min(0, e.vy); e.paa = t; }
+    else if (py - e.h >= t.y + t.h - 2) { e.y = t.y + t.h + e.h; e.vy = Math.max(0, e.vy); }
+  }
+  for (const p of niva.ting) if (p.type === "plattform" && e.vy >= 0 && py <= p.y + 2 && e.y >= p.y && e.x + e.w / 2 > p.x && e.x - e.w / 2 < p.x + p.w && !(e === grr && holdt("ned"))) { e.y = p.y; e.vy = 0; e.paa = p; }
+  if (e.y >= GY) { e.y = GY; e.vy = 0; e.paa = "bakke"; }
+  if (e.x < e.w / 2) e.x = e.w / 2;
+  if (e.x > niva.len - e.w / 2) e.x = niva.len - e.w / 2;
+}
+const midtY = e => e.y - e.h / 2;
+function treffer(e, x, y, r) { return Math.abs(e.x - x) < e.w / 2 + r && Math.abs(midtY(e) - y) < e.h / 2 + r; }
+
+/* =====================================================================
+   GRR: bevegelse, formler, skade
+   ===================================================================== */
+function skadGrr(n, fraX) {
+  if (grr.usaarbar > 0 || grr.usynlig > 0 || niva.ferdig) return;
+  grr.hjerter -= n; grr.usaarbar = 1.3; grr.au = 0.4;
+  grr.vx = (grr.x < fraX ? -1 : 1) * 380; grr.vy = -380;
+  pip(150, 0.25, "sawtooth", 0.1); lagGnist(grr.x, midtY(grr), 12, "#ff7a59");
+  if (grr.hjerter <= 0) {
+    rop("Au! Prøv igjen fra lykta 🏮", 1800);
+    grr.hjerter = grr.maks; grr.x = grr.sjekk; grr.y = GY - 200; grr.vx = 0; grr.vy = 0; grr.usaarbar = 2; grr.loftet = 0; grr.fast = 0; grr.sover = 0; grr.sovn = 0;
+  }
+}
+function brukFormel(f) {
+  if (!spill.formler.has(f) || (spill.cd[f] || 0) > 0) return;
+  if (grr.sover > 0) return;
+  spill.cd[f] = FORMLER[f].cd;
+  const d = grr.dir, hx = grr.x + d * 40, hy = grr.y - 78;
+  grr.kast = 0.25;
+  if (f === "skudd") { skudd.push({ x:hx, y:hy, vx:d * 950, vy:0, r:22, type:"skuddBla", fra:"grr", liv:1.2, skade:1 }); pip(900, 0.08, "triangle", 0.08); }
+  if (f === "knuse") {
+    const ex = grr.x + d * 105, ey = grr.y - 65;
+    effekter.push({ bilde:"knuseformel", x:ex, y:ey, h:170, liv:0.35, maks:0.35 }); pip(110, 0.25, "square", 0.1);
+    for (const t of niva.ting) if (t.type === "stein" && !t.borte && Math.abs(t.x + t.w / 2 - ex) < 150) { t.borte = true; lagGnist(t.x + t.w / 2, t.y + t.h / 2, 30, "#9a9a9a"); rop("KNUST! 💥"); }
+    for (const e of fiender) if (!e.dod && treffer(e, ex, ey, 70)) skadFiende(e, 3, d);
+    if (boss && boss.tilstand !== "dod" && treffer(boss, ex, ey, 70)) skadBoss(3);
+    for (const t of niva.ting) if (t.type === "slangestav" && !t.borte && Math.abs(t.x - ex) < 130) { t.borte = true; stavKnust(t); }
+  }
+  if (f === "lofte") {
+    effekter.push({ bilde:"lofteformel", x:grr.x + d * 60, y:grr.y - 60, h:200, liv:0.5, maks:0.5 }); pip(500, 0.3, "sine", 0.1);
+    let k = grr.paa && grr.paa.type === "kasse" ? grr.paa : null;
+    if (!k) k = niva.ting.filter(t => t.type === "kasse" && Math.abs(t.x + t.w / 2 - grr.x) < 360).sort((a, b) => Math.abs(a.x - grr.x) - Math.abs(b.x - grr.x))[0];
+    if (k) {
+      const paaDen = grr.paa === k;
+      if (paaDen || k.mal === k.y0) { k.mal = k.y0 - 160; rop("Kadibandingas! ✨"); }
+      else k.mal = k.y0;
+    } else {
+      const e = naermesteFiende(450); if (e) { e.loftet = 2.2; e.vy = 0; rop("Kadibandingas! ✨"); }
+    }
+  }
+  if (f === "kiro") {
+    effekter.push({ bilde:"trekkeformel", x:grr.x + d * 150, y:grr.y - 75, h:110, liv:0.4, maks:0.4, speil:d < 0 });
+    pip(700, 0.2, "sine", 0.1); pip(500, 0.2, "sine", 0.06);
+    for (const t of niva.ting) if (["hjerte","stjerne","kosteskaft","bok"].includes(t.type) && !t.borte && Math.hypot(t.x - grr.x, t.y - grr.y) < 950) t.trekkes = true;
+    for (const e of fiender) if (!e.dod && Math.abs(e.x - grr.x) < 550 && Math.sign(e.x - grr.x) === d) { e.vx = -d * 500; e.stun = 0.6; }
+  }
+  if (f === "karu") {
+    effekter.push({ bilde:"skyveformel", x:grr.x + d * 150, y:grr.y - 75, h:120, liv:0.4, maks:0.4, speil:d < 0 });
+    pip(300, 0.25, "sine", 0.12);
+    for (const e of fiender) if (!e.dod && Math.abs(e.x - grr.x) < 450 && Math.sign(e.x - grr.x) === d) { e.vx = d * 700; e.stun = 1; }
+    for (const s of skudd) if (s.fra !== "grr" && Math.abs(s.x - grr.x) < 500 && Math.abs(s.y - grr.y + 60) < 300) { s.liv = 0; lagGnist(s.x, s.y, 8, "#bfe8ff"); }
+    for (const t of niva.ting) if (t.type === "vev" && !t.borte && Math.abs(t.x - grr.x) < 450 && Math.sign(t.x + t.w / 2 - grr.x) === d) { t.borte = true; t.blaas = 1; lagGnist(t.x + 35, t.y + 170, 25, "#ffffff"); rop("Karu! 💨"); }
+    if (grr.loftet > 0) grr.loftet = 0;
+    if (boss && boss.type === "edderkopp" && Math.abs(boss.x - grr.x) < 400) { boss.vx = d * 300; }
+  }
+  if (f === "boble") { skudd.push({ x:hx, y:hy, vx:d * 420, vy:0, r:45, type:"boble", fra:"grr", liv:3, skade:2 }); pip(600, 0.3, "sine", 0.1); }
+  if (f === "usynlig") { grr.usynlig = 4; effekter.push({ bilde:"usynligRoyk", x:grr.x, y:grr.y - 60, h:170, liv:0.5, maks:0.5 }); rop("Usynlig! 👻"); pip(1200, 0.3, "sine", 0.08); }
+  if (f === "bytte") {
+    effekter.push({ bilde:"bytteformel", x:grr.x + d * 120, y:grr.y - 70, h:130, liv:0.5, maks:0.5 }); pip(1000, 0.2, "triangle", 0.1);
+    const e = naermesteFiende(520);
+    if (e && !e.lille) { e.lille = true; e.hp = 1; rop("Bittelite! 🐭"); lagGnist(e.x, midtY(e), 14, "#ff9be0"); return; }
+    if (boss && boss.tilstand !== "dod" && Math.abs(boss.x - grr.x) < 600) { rop(`${boss.navn} er for sterk!`); return; }
+    const k = niva.ting.find(t => t.type === "kasse" && !t.stor && Math.abs(t.x + t.w / 2 - grr.x) < 400);
+    if (k) { k.stor = true; k.x -= k.w * 0.25; k.w *= 1.5; k.y0 -= k.h * 0.5; k.mal -= k.h * 0.5; k.y -= k.h * 0.5; k.h *= 1.5; rop("Kjempestor! 📦"); }
+  }
+}
+function naermesteFiende(r) {
+  return fiender.filter(e => !e.dod && Math.abs(e.x - grr.x) < r && Math.sign(e.x - grr.x) === grr.dir && Math.abs(midtY(e) - midtY(grr)) < 300)
+    .sort((a, b) => Math.abs(a.x - grr.x) - Math.abs(b.x - grr.x))[0];
+}
+function oppdaterGrr(dt) {
+  for (const f in spill.cd) spill.cd[f] -= dt;
+  grr.usaarbar = Math.max(0, grr.usaarbar - dt); grr.kast = Math.max(0, grr.kast - dt); grr.au = Math.max(0, grr.au - dt);
+  grr.usynlig = Math.max(0, grr.usynlig - dt); grr.fast = Math.max(0, grr.fast - dt);
+  let akse = (holdt("hoyre") ? 1 : 0) - (holdt("venstre") ? 1 : 0);
+  if (!akse) akse = padAkse || joyAkse;
+  if (grr.sover > 0) { grr.sover -= dt; akse = 0; if (grr.sover <= 0) rop("Grr våknet! 😮"); }
+  if (grr.fast > 0) akse *= 0.2;
+  if (boss && boss.bur && boss.bur.fanget) akse = 0;
+  if (niva.ferdig) akse = 1;
+  // Løftet av heksa: svever opp, så faller
+  if (grr.loftet > 0) {
+    grr.loftet -= dt; grr.vy = 0; grr.y += (GY - 360 - grr.y) * Math.min(1, dt * 3); grr.vx *= 0.9;
+    if (grr.loftet <= 0) { grr.vy = 200; grr.fallSkade = true; }
+  } else {
+    const mal = akse * 330;
+    grr.vx += (mal - grr.vx) * Math.min(1, dt * (grr.paa ? 14 : 6));
+    if (akse) grr.dir = akse > 0 ? 1 : -1;
+    if (tatt("hopp") && grr.paa && grr.sover <= 0 && !(boss && boss.bur && boss.bur.fanget)) { grr.vy = -830; pip(420, 0.1, "triangle", 0.07); }
+    flytt(grr, dt);
+    if (grr.fallSkade && grr.paa) { grr.fallSkade = false; skadGrr(1, grr.x + grr.dir); }
+  }
+  for (const f of REKKE) if (tatt(f)) brukFormel(f);
+  if (grr.paa && Math.abs(grr.vx) > 40) grr.gaaT += dt; else grr.gaaT = 0;
+}
+
+/* =====================================================================
+   FIENDER
+   ===================================================================== */
+function skadFiende(e, n, dir) {
+  if (e.dod) return;
+  e.hp -= e.loftet > 0 ? n * 2 : n; e.blink = 0.15; e.vx = dir * 160;
+  pip(300, 0.08, "square", 0.07);
+  if (e.hp <= 0) {
+    e.dod = true; e.dodT = 0; e.vy = -300;
+    lagGnist(e.x, midtY(e), 16, "#ffd34d"); pip(700, 0.1); setTimeout(() => pip(1050, 0.15), 90);
+    if (e.edd) { niva.tatt++; rop(`🕷️ ${niva.tatt} av ${niva.totalEdd}`); if (niva.tatt === niva.totalEdd) setTimeout(() => rop("Alle edderkoppene er tatt! 🎉", 2000), 900); }
+    if (Math.random() < 0.25) niva.ting.push({ type:"hjerte", x:e.x, y:e.y - 50 });
+  }
+}
+function oppdaterFiender(dt) {
+  const synlig = grr.usynlig <= 0;
+  for (const e of fiender) {
+    if (e.dod) { e.dodT += dt; e.vy += G * dt * 0.5; e.y = Math.min(GY, e.y + e.vy * dt); continue; }
+    const dx = grr.x - e.x, adx = Math.abs(dx);
+    if (adx > 1400) continue;
+    e.t += dt; e.cd -= dt; e.kast = Math.max(0, e.kast - dt); e.stun = Math.max(0, e.stun - dt); e.blink = Math.max(0, (e.blink || 0) - dt);
+    if (e.loftet > 0) {   // svever i en løfteboble
+      e.loftet -= dt; e.y += ((e.fly ? e.y0 : GY) - 230 - e.y) * Math.min(1, dt * 3); e.vx *= 0.9;
+      if (e.loftet <= 0) { if (!e.fly) e.vy = 0; skadFiende(e, 1, 0); }
+      continue;
+    }
+    if (e.type === "heks" || e.type === "trollmann") {
+      if (e.stun <= 0) {
+        if (synlig && adx < 700 && Math.abs(midtY(grr) - midtY(e)) < 320) {
+          e.dir = Math.sign(dx) || e.dir; e.vx = 0;
+          if (e.cd <= 0 && !e.lille) { e.cd = 2.2; e.kast = 0.45; skyt(e, "skuddRod", 430); }
+        } else {
+          e.vx = e.dir * e.fart; if (Math.abs(e.x - e.x0) > e.rekkevidde) e.dir = Math.sign(e.x0 - e.x);
+        }
+      } else e.vx *= 0.92;
+      e.vegg = false; flytt(e, dt); if (e.vegg) e.dir *= -1;
+    } else if (e.type === "heksKost") {
+      if (synlig && adx < 800) e.dir = Math.sign(dx) || e.dir;
+      e.x += (e.stun > 0 ? e.vx * dt : e.dir * 60 * dt * (adx > 350 ? 1 : -0.5)); e.vx *= 0.95;
+      e.y = e.y0 + Math.sin(e.t * 1.6) * 70;
+      if (synlig && adx < 700 && e.cd <= 0 && !e.lille) { e.cd = 2.4; e.kast = 0.4; skyt(e, "skuddRod", 400); }
+    } else if (e.type === "edderkopp") {
+      if (e.stun <= 0) { e.vx = e.dir * e.fart * (synlig && adx < 400 ? 1.6 : 1); if (synlig && adx < 400) e.dir = Math.sign(dx) || e.dir; else if (Math.abs(e.x - e.x0) > e.rekkevidde) e.dir = Math.sign(e.x0 - e.x); }
+      else e.vx *= 0.92;
+      e.vegg = false; flytt(e, dt); if (e.vegg) e.dir *= -1;
+    } else if (e.type === "henger") {
+      e.x += e.stun > 0 ? e.vx * dt : 0; e.vx *= 0.92;
+      e.y = e.y0 + (Math.sin(e.t * 1.3) * 0.5 + 0.5) * 170;
+    }
+    // berøring skader Grr (bittesmå fiender er ufarlige)
+    if (!e.lille && treffer(grr, e.x, midtY(e), Math.min(e.w, e.h) * 0.3)) skadGrr(1, e.x);
+  }
+}
+function skyt(e, type, fart) {
+  const dx = grr.x - e.x, dy = midtY(grr) - (e.y - e.h * 0.6), t = Math.max(0.4, Math.abs(dx) / fart);
+  skudd.push({ x:e.x + Math.sign(dx) * 40, y:e.y - e.h * 0.6, vx:Math.sign(dx) * fart, vy:Math.max(-250, Math.min(250, dy / t)), r:20, type, fra:"fiende", liv:3, skade:1 });
+  pip(240, 0.15, "sawtooth", 0.05);
+}
+
+/* =====================================================================
+   BOSSENE
+   ===================================================================== */
+function skadBoss(n) {
+  if (!boss || boss.tilstand === "dod") return;
+  if (boss.tilstand === "svimmel") n *= 2;
+  boss.hp -= n; boss.blink = 0.15; pip(250, 0.08, "square", 0.08);
+  if (boss.hp <= 0) {
+    boss.hp = 0; boss.tilstand = "dod"; boss.t = 0; boss.bur = null;
+    lagGnist(boss.x, midtY(boss), 40, "#ffd34d"); pip(523, .15); setTimeout(() => pip(659, .15), 150); setTimeout(() => pip(784, .3), 300);
+    if (boss.type === "edderkopp") {
+      rop("Kjempeedderkoppen er slått! 🎉", 2200);
+      niva.ting.push({ type:"kosteskaft", x:800, y:200, svev:true });
+      setTimeout(() => ulvarSier("Kosteskaftet sitter fast i nettet! Trekk det til deg med Kiro: LB!"), 1500);
+    } else {
+      rop("Skarnhild er slått! 🎉", 2200);
+      niva.ting.push({ type:"slangestav", x:boss.x - 60, y:GY });
+      setTimeout(() => ulvarSier("Magien er fortsatt i slangestaven! Gå bort til den og knus den med knuseformelen: B!"), 1500);
+    }
+  }
+}
+function oppdaterBoss(dt) {
+  if (!boss) return;
+  const b = boss; b.t += dt; b.blink = Math.max(0, (b.blink || 0) - dt);
+  if (b.tilstand === "dod") return;
+  const dx = grr.x - b.x, synlig = grr.usynlig <= 0;
+  if (b.type === "edderkopp") {
+    if (b.tilstand === "gaa") {
+      b.dir = Math.sign(dx) || b.dir; b.vx = b.dir * 150;
+      if (b.t > 1.8) { b.t = 0; b.tilstand = Math.random() < 0.5 ? "hoppKlar" : "skytKlar"; b.vx = 0; }
+    } else if (b.tilstand === "hoppKlar") {
+      b.vx = 0; if (b.t > 0.6) { b.tilstand = "hopp"; b.t = 0; b.vy = -950; b.vx = Math.max(-600, Math.min(600, dx * 0.9)); pip(200, 0.3, "sawtooth", 0.08); }
+    } else if (b.tilstand === "hopp") {
+      if (b.paa && b.t > 0.2) { b.tilstand = "gaa"; b.t = 0; b.angrep++; b.vx = 0; lagGnist(b.x, GY, 20, "#d6c6a0"); pip(90, 0.3, "square", 0.1); }
+    } else if (b.tilstand === "skytKlar") {
+      b.vx = 0; b.dir = Math.sign(dx) || b.dir;
+      if (b.t > 0.6) {
+        b.tilstand = "skyt"; b.t = 0;
+        skudd.push({ x:b.x + b.dir * 120, y:b.y - 90, vx:b.dir * Math.min(650, Math.abs(dx) * 0.9 + 150), vy:-420, g:900, r:34, type:"nettball", fra:"fiende", liv:4, skade:1, fast:1.2 });
+        pip(400, 0.2, "sine", 0.1);
+      }
+    } else if (b.tilstand === "skyt") { if (b.t > 0.7) { b.tilstand = "gaa"; b.t = 0; b.angrep++; } }
+    else if (b.tilstand === "svimmel") { b.vx = 0; if (b.t > 3) { b.tilstand = "gaa"; b.t = 0; } }
+    if (b.angrep >= 3 && b.tilstand === "gaa") { b.angrep = 0; b.tilstand = "svimmel"; b.t = 0; rop("Den er svimmel! Skyt nå! 💫"); }
+    b.vx *= b.tilstand === "hopp" ? 1 : 0.98;
+    flytt(b, dt);
+    if (b.tilstand !== "svimmel" && treffer(grr, b.x, midtY(b), 60)) skadGrr(1, b.x);
+  } else {
+    // Skarnhild svever litt og angriper: lyn, flammer, lynbur, løft
+    b.y = GY - 10 - Math.abs(Math.sin(b.t * 2)) * 14;
+    if (b.bur) {
+      b.bur.t += dt;
+      if (!b.bur.fanget && b.bur.t > 0.9) {
+        if (Math.abs(grr.x - b.bur.x) < 75 && grr.usynlig <= 0 && grr.y > GY - 160) { b.bur.fanget = true; skadGrr(1, b.bur.x); grr.usaarbar = 2.4; rop("Fanget i lynburet! ⚡"); }
+        else if (b.bur.t > 1.3) b.bur = null;
+      }
+      if (b.bur && b.bur.fanget && b.bur.t > 2.6) b.bur = null;
+    }
+    if (b.tilstand === "vent") {
+      b.dir = Math.sign(dx) || b.dir;
+      if (b.t > (b.hp < b.maks / 2 ? 1.1 : 1.6)) {
+        b.t = 0;
+        if (!synlig) { b.tilstand = "leter"; rop("Skarnhild: Hvor ble du av?! 😠"); }
+        else { b.tilstand = ["lyn","flamme","bur","lyn","loft"][b.angrep % 5]; b.angrep++; }
+      }
+    } else if (b.tilstand === "leter") { if (b.t > 1.2 || synlig) { b.tilstand = "vent"; b.t = 0; } }
+    else if (b.tilstand === "lyn") {
+      if (b.t > 0.55 && !b.skjutt) { b.skjutt = true; skudd.push({ x:b.x + b.dir * 80, y:GY - 55, vx:b.dir * 720, vy:0, r:26, type:"lyn", fra:"fiende", liv:3, skade:1 }); pip(1400, 0.15, "sawtooth", 0.07); }
+      if (b.t > 1) { b.tilstand = "vent"; b.t = 0; b.skjutt = false; }
+    } else if (b.tilstand === "flamme") {
+      if (b.t > 0.55 && !b.skjutt) {
+        b.skjutt = true;
+        for (const v of [320, 470, 620]) skudd.push({ x:b.x + b.dir * 70, y:b.y - 150, vx:b.dir * v * Math.min(1.3, Math.abs(dx) / 600 + 0.4), vy:-520, g:1100, r:28, type:"flamme", fra:"fiende", liv:3, skade:1 });
+        pip(180, 0.3, "sawtooth", 0.08);
+      }
+      if (b.t > 1.1) { b.tilstand = "vent"; b.t = 0; b.skjutt = false; }
+    } else if (b.tilstand === "bur") {
+      if (!b.bur) b.bur = { x:grr.x, t:0, fanget:false };
+      if (b.t > 0.6) { b.tilstand = "vent"; b.t = 0; }
+    } else if (b.tilstand === "loft") {
+      if (b.t > 0.6 && !b.skjutt) { b.skjutt = true; if (grr.usynlig <= 0 && grr.paa && !(b.bur && b.bur.fanget)) { grr.loftet = 1.3; rop("Skarnhild løfter deg! Bruk Karu! 💨"); pip(300, 0.5, "sine", 0.1); } }
+      if (b.t > 1.3) { b.tilstand = "vent"; b.t = 0; b.skjutt = false; }
+    }
+    // teleporterer til den andre siden innimellom
+    if (b.angrep >= 4 && b.tilstand === "vent" && b.t > 0.5) {
+      b.angrep = 0; lagGnist(b.x, midtY(b), 24, "#b06bff");
+      b.x = b.x > niva.len / 2 ? 320 : niva.len - 420; if (Math.abs(b.x - grr.x) < 300) b.x = b.x > niva.len / 2 ? 320 : niva.len - 420;
+      lagGnist(b.x, midtY(b), 24, "#b06bff"); pip(900, 0.2, "sine", 0.08);
+    }
+    if (treffer(grr, b.x, midtY(b), 30)) skadGrr(1, b.x);
+  }
+}
+function stavKnust(t) {
+  rop("Slangestaven er knust! ✨", 2500);
+  lagGnist(t.x, GY - 60, 60, "#d6a6ff"); pip(523, .2); setTimeout(() => pip(784, .2), 200); setTimeout(() => pip(1046, .4), 400);
+  niva.ting.push({ type:"stavKuttet", x:t.x, y:GY });
+  setTimeout(() => { if (modus === "bane" && niva.id === "tronsalen") nesteSteg(); }, 2600);
+}
+
+/* =====================================================================
+   SKUDD, TING, ULVAR
+   ===================================================================== */
+function oppdaterSkudd(dt) {
+  for (const s of skudd) {
+    s.liv -= dt; if (s.g) s.vy += s.g * dt;
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    if (s.y > GY - 10 && s.g) { s.liv = 0; lagGnist(s.x, GY - 10, 8, s.type === "flamme" ? "#ff9a3d" : "#ffffff"); }
+    for (const t of solide()) if (s.x > t.x && s.x < t.x + t.w && s.y > t.y && s.y < t.y + t.h) {
+      if (s.type === "boble" && t.type === "sovemur") { t.borte = true; t.flyter = 1; rop("Sovemuren fløy bort! 🫧", 2000); pip(800, 0.4); }
+      if (s.type === "boble" && t.type === "vev") { t.borte = true; t.blaas = 1; }
+      s.liv = 0; break;
+    }
+    if (s.liv <= 0) continue;
+    if (s.fra === "grr") {
+      for (const e of fiender) if (!e.dod && treffer(e, s.x, s.y, s.r)) {
+        if (s.type === "boble") { e.dod = true; e.dodT = 0; e.boble = true; e.vy = 0; lagGnist(e.x, midtY(e), 12, "#bfe8ff");
+          if (e.edd) { niva.tatt++; rop(`🕷️ ${niva.tatt} av ${niva.totalEdd}`); } }
+        else skadFiende(e, s.skade, Math.sign(s.vx));
+        s.liv = 0; break;
+      }
+      if (s.liv > 0 && boss && boss.tilstand !== "dod" && treffer(boss, s.x, s.y, s.r * 0.5)) { skadBoss(s.skade); s.liv = 0; lagGnist(s.x, s.y, 6, "#bfe8ff"); }
+    } else if (treffer(grr, s.x, s.y, s.r * 0.5) && grr.usynlig <= 0) {
+      if (grr.usaarbar <= 0 && s.fast) { grr.fast = s.fast; rop("Fast i nettet! 🕸️"); }
+      skadGrr(s.skade, s.x); s.liv = 0;
+    }
+  }
+  skudd = skudd.filter(s => s.liv > 0 && s.x > camX - 300 && s.x < camX + W / S + 300);
+}
+function oppdaterTing(dt) {
+  for (const t of niva.ting) {
+    if (t.type === "kasse" && t.y !== t.mal) {
+      const ny = t.y + Math.sign(t.mal - t.y) * Math.min(Math.abs(t.mal - t.y), 260 * dt);
+      const dy = ny - t.y; t.y = ny;
+      if (grr.paa === t) grr.y += dy;
+    }
+    if (t.borte) { if (t.blaas) t.blaas -= dt; if (t.flyter) t.flyter -= dt * 0.4; continue; }
+    if (t.trekkes) { const dx = grr.x - t.x, dy = (grr.y - 60) - t.y, d = Math.hypot(dx, dy) || 1; const v = Math.min(d, 900 * dt); t.x += dx / d * v; t.y += dy / d * v; }
+    const naer = Math.abs(t.x - grr.x) < 60 && Math.abs(t.y - (grr.y - 60)) < 90;
+    if (t.type === "stjerne" && naer) { t.borte = true; grr.stjerner++; pip(1200 + grr.stjerner * 15, 0.1); lagGnist(t.x, t.y, 10, "#ffd34d"); }
+    if (t.type === "hjerte" && naer) { t.borte = true; grr.hjerter = Math.min(grr.maks, grr.hjerter + 1); pip(880, 0.15, "triangle"); lagGnist(t.x, t.y, 10, "#ff7a9a"); }
+    if (t.type === "bok" && naer) { t.borte = true; nyFormel(t.gir); }
+    if (t.type === "kosteskaft" && naer) { t.borte = true; rop("Kosteskaftet! 🧹", 2000); pip(523, .15); setTimeout(() => pip(784, .3), 150); setTimeout(() => nesteSteg(), 1600); }
+    if (t.type === "lykt" && !t.tent && Math.abs(t.x - grr.x) < 60) { t.tent = true; grr.sjekk = t.x; rop("Sjekkpunkt! 🏮"); pip(660, 0.12); setTimeout(() => pip(990, 0.15), 100); }
+    if (t.type === "port" && niva.tatt >= niva.totalEdd) { t.borte = true; t.blaas = 1; lagGnist(t.x + 45, GY - 300, 40, "#ffffff"); rop("Nettet forsvant! 🎉"); }
+    if (t.type === "sovemur") {
+      const avst = t.x - grr.x;
+      if (avst > 0 && avst < 400 && grr.sover <= 0) {
+        grr.sovn += dt * 0.55;
+        if (grr.sovn >= 1) { grr.sovn = 0; grr.sover = 2.2; grr.vx = 0; rop("Zzz... Grr sovnet! 😴"); pip(200, 0.6, "sine", 0.1);
+          setTimeout(() => { if (modus === "bane") { grr.x = Math.max(80, t.x - 650); ulvarSier("Ikke gå nær sovemuren! Skyt en boble på den med pil opp!"); } }, 1400); }
+      } else grr.sovn = Math.max(0, grr.sovn - dt * 0.4);
+    }
+  }
+}
+function nyFormel(liste) {
+  liste.forEach(f => spill.formler.add(f)); byggKnapper();
+  pip(523, .12); setTimeout(() => pip(659, .12), 120); setTimeout(() => pip(784, .25), 240);
+  const navn = liste.map(f => FORMLER[f].navn).join(" og ");
+  visKort({ bilder:liste.map(f => FORMLER[f].bilde), tittel:"Ny formel: " + navn + "!",
+    tekst:liste.map(f => `${FORMLER[f].tekst} Knapp: ${FORMLER[f].pad} (tastatur: ${FORMLER[f].tast})`).join("<br>") });
+}
+function ulvarSier(t) { ulvar.sier = t; ulvar.sierTid = 6; si(t.replace("Ulvar: ", "")); }
+function oppdaterUlvar(dt) {
+  ulvar.sierTid = Math.max(0, ulvar.sierTid - dt);
+  if (niva.hint[niva.hintI] && grr.x >= niva.hint[niva.hintI].x) { ulvarSier(niva.hint[niva.hintI].t); niva.hintI++; }
+  if (niva.edderkopper && niva.hintI >= niva.hint.length && grr.x > 4850 && niva.tatt < niva.totalEdd && ulvar.sierTid <= 0)
+    ulvarSier(`Det er ${niva.totalEdd - niva.tatt} edderkopper igjen. Gå tilbake og finn dem!`);
+  // følger etter Grr
+  let mal = grr.x - grr.dir * 150;
+  if (niva.boss) mal = Math.min(mal, 140);
+  mal = Math.max(40, Math.min(niva.len - 40, mal));
+  if (Math.abs(mal - ulvar.x) > 900) { ulvar.x = mal; ulvar.puff = 0.5; }
+  ulvar.x += (mal - ulvar.x) * Math.min(1, dt * 2.2);
+  ulvar.y = GY - 30 - Math.sin(performance.now() / 500) * 8;   // svever litt
+  ulvar.puff = Math.max(0, ulvar.puff - dt);
+}
+function lagGnist(x, y, n, farge) { for (let i = 0; i < n; i++) gnister.push({ x, y, vx:(Math.random() - 0.5) * 520, vy:-Math.random() * 480, liv:0.5 + Math.random() * 0.5, farge }); }
+
+function oppdaterBane(dt) {
+  if (tatt("pause")) { pause(); return; }
+  oppdaterGrr(dt); oppdaterFiender(dt); oppdaterBoss(dt); oppdaterSkudd(dt); oppdaterTing(dt); oppdaterUlvar(dt);
+  for (const e of effekter) e.liv -= dt; effekter = effekter.filter(e => e.liv > 0);
+  for (const p of gnister) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.liv -= dt; } gnister = gnister.filter(p => p.liv > 0);
+  fiender = fiender.filter(e => !e.dod || e.dodT < 1.2);
+  if (niva.mal && grr.x >= niva.mal && !niva.ferdig) {
+    niva.ferdig = true; niva.ferdigTid = 0; rop("Banen er klart! 🎉", 1800);
+    pip(523, .15); setTimeout(() => pip(659, .15), 150); setTimeout(() => pip(784, .3), 300);
+  }
+  if (niva.ferdig) { niva.ferdigTid += dt; if (niva.ferdigTid > 1.8) nesteSteg(); }
+  // kamera
+  const vis = W / S;
+  let mal = grr.x - vis * 0.38;
+  if (vis >= niva.len) mal = (niva.len - vis) / 2; else mal = Math.max(0, Math.min(niva.len - vis, mal));
+  camX += (mal - camX) * Math.min(1, dt * 6);
+  byggKnapper(); oppdaterKnapper();
+}
+
+/* =====================================================================
+   BANE: tegning
+   ===================================================================== */
+const X = x => (x - camX) * S, Y = y => y * S;
+function bilde(n, x, yBunn, h, motHoyre = true, nativHoyre = true, alpha = 1, rot = 0) {
+  const im = IMG[n]; if (!klar(im)) return;
+  const hh = h * S, ww = hh * im.naturalWidth / im.naturalHeight;
+  ctx.save(); ctx.translate(X(x), Y(yBunn)); if (rot) ctx.rotate(rot);
+  if (motHoyre !== nativHoyre) ctx.scale(-1, 1);
+  ctx.globalAlpha = alpha; ctx.drawImage(im, -ww / 2, -hh, ww, hh); ctx.restore();
+}
+function tegnBakgrunnVerden(navn) {
+  const im = IMG["bg_" + navn];
+  if (!klar(im)) { ctx.fillStyle = "#3b2a6b"; ctx.fillRect(0, 0, W, H); return; }
+  const bw = VH * im.naturalWidth / im.naturalHeight;   // bakgrunnen følger bakken (speilet flis)
+  const start = Math.floor(camX / bw) * bw;
+  for (let x = start; x < camX + W / S + bw; x += bw) {
+    const speil = Math.round(x / bw) % 2 !== 0;
+    ctx.save(); ctx.translate(X(x) + (speil ? bw * S : 0), 0); if (speil) ctx.scale(-1, 1);
+    ctx.drawImage(im, 0, 0, bw * S + 1, VH * S); ctx.restore();
+  }
+}
+function rundRekt(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function snakkeboble(x, y, tekst) {
+  ctx.font = `700 ${Math.max(15, 21 * S)}px ${FONT}`;
+  const maks = Math.min(W * 0.55, 440), ord = tekst.split(" "), linjer = []; let l = "";
+  for (const o of ord) { if (ctx.measureText(l + " " + o).width > maks && l) { linjer.push(l); l = o; } else l = l ? l + " " + o : o; }
+  linjer.push(l);
+  const lh = Math.max(18, 25 * S), bw = Math.max(...linjer.map(t => ctx.measureText(t).width)) + 28, bh = linjer.length * lh + 18;
+  let bx = Math.max(8, Math.min(W - bw - 8, x - 30)), by = Math.max(60, y - bh - 20);
+  ctx.fillStyle = "rgba(255,250,235,.96)"; ctx.strokeStyle = "#2a1f4e"; ctx.lineWidth = 3;
+  rundRekt(bx, by, bw, bh, 16); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(Math.max(bx + 20, Math.min(bx + bw - 20, x)) - 10, by + bh - 1); ctx.lineTo(x, y - 4); ctx.lineTo(Math.max(bx + 20, Math.min(bx + bw - 20, x)) + 10, by + bh - 1); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#2a1f4e"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+  linjer.forEach((t, i) => ctx.fillText(t, bx + 14, by + 9 + i * lh));
+}
+function tegnBane() {
+  tegnBakgrunnVerden(niva.bg);
+  const t = performance.now() / 1000;
+  // Tronsalen: tronen og prinsessene i stein
+  if (niva.id === "tronsalen") {
+    bilde("trone", niva.len - 110, GY, 260, false, true);
+    ["prinsesse1Stein","prinsesse2Stein","prinsesse3Stein"].forEach((n, i) => bilde(n, 330 + i * 170, GY - 4, 150));
+  }
+  // ting
+  for (const o of niva.ting) {
+    if (o.borte && !o.blaas && !o.flyter) continue;
+    const bob = Math.sin(t * 3 + o.x) * 6;
+    switch (o.type) {
+      case "plattform": {
+        const g = ctx.createLinearGradient(0, Y(o.y), 0, Y(o.y + o.h)); g.addColorStop(0, "#a38bd6"); g.addColorStop(1, "#5b4699");
+        ctx.fillStyle = g; ctx.strokeStyle = "#2a1f4e"; ctx.lineWidth = 3; rundRekt(X(o.x), Y(o.y), o.w * S, o.h * S, 10 * S); ctx.fill(); ctx.stroke(); break; }
+      case "vegg": {
+        const g = ctx.createLinearGradient(0, Y(o.y), 0, Y(GY)); g.addColorStop(0, "#8c7f73"); g.addColorStop(1, "#5c5148");
+        ctx.fillStyle = g; ctx.strokeStyle = "#2a1f4e"; ctx.lineWidth = 4; rundRekt(X(o.x), Y(o.y), o.w * S, o.h * S, 14 * S); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#6fbf4a"; rundRekt(X(o.x) - 3, Y(o.y) - 4, o.w * S + 6, 18 * S, 8 * S); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "rgba(42,31,78,.35)"; ctx.lineWidth = 2;
+        for (let yy = o.y + 60; yy < GY; yy += 60) { ctx.beginPath(); ctx.moveTo(X(o.x + 10), Y(yy)); ctx.lineTo(X(o.x + o.w - 10), Y(yy)); ctx.stroke(); }
+        break; }
+      case "kasse": {
+        if (o.y < o.y0 - 2) { ctx.save(); ctx.shadowColor = "#ffe27a"; ctx.shadowBlur = 25; }
+        if (klar(IMG.kasse)) ctx.drawImage(IMG.kasse, X(o.x), Y(o.y), o.w * S, o.h * S);
+        if (o.y < o.y0 - 2) ctx.restore();
+        break; }
+      case "stein": if (klar(IMG.stein)) ctx.drawImage(IMG.stein, X(o.x) - 10 * S, Y(o.y), (o.w + 20) * S, o.h * S); break;
+      case "vev": case "port": {
+        const a = o.borte ? Math.max(0, o.blaas) : 1, dx = o.borte ? (1 - o.blaas) * 300 : 0;
+        ctx.globalAlpha = a;
+        if (klar(IMG.spindelvev)) { const hh = (o.type === "port" ? 520 : o.h) * S; ctx.drawImage(IMG.spindelvev, X(o.x + o.w / 2 + dx) - hh * 0.5, Y(GY) - hh, hh, hh); }
+        ctx.globalAlpha = 1; break; }
+      case "sovemur": {
+        const opp = o.borte ? (1 - Math.max(0, o.flyter)) * 700 : 0;
+        ctx.globalAlpha = o.borte ? Math.max(0, o.flyter) : 1;
+        if (klar(IMG.sovemur)) ctx.drawImage(IMG.sovemur, X(o.x) - 40 * S, Y(o.y - opp) - 20 * S, (o.w + 80) * S, (o.h + 20) * S);
+        if (o.borte && klar(IMG.boble)) { const r = 260 * S; ctx.drawImage(IMG.boble, X(o.x + o.w / 2) - r, Y(o.y + o.h / 2 - opp) - r, r * 2, r * 2); }
+        ctx.globalAlpha = 1;
+        if (!o.borte) { ctx.fillStyle = "rgba(170,120,255,.12)"; ctx.fillRect(X(o.x - 400), 0, 400 * S, H); }
+        break; }
+      case "stjerne": bilde("stjerne", o.x, o.y + 30 + bob, 60); break;
+      case "hjerte": bilde("hjerte", o.x, o.y + 28 + bob, 52); break;
+      case "bok": ctx.save(); ctx.shadowColor = "#ffe27a"; ctx.shadowBlur = 20 + 10 * Math.sin(t * 4); bilde("formelbok", o.x, o.y + 40 + bob, 80); ctx.restore(); break;
+      case "kosteskaft": ctx.save(); ctx.shadowColor = "#ffe27a"; ctx.shadowBlur = 30; bilde("kosteskaft", o.x, o.y + 60 + bob, 130); ctx.restore(); break;
+      case "lykt": bilde("lykt", o.x, o.y, 130, true, true, o.tent ? 1 : 0.5); break;
+      case "slangestav": ctx.save(); ctx.shadowColor = "#c07bff"; ctx.shadowBlur = 25 + 10 * Math.sin(t * 5); bilde("slangestav", o.x, o.y, 170); ctx.restore(); break;
+      case "stavKuttet": bilde("slangestavKuttet", o.x, o.y, 70); break;
+    }
+  }
+  // Målflagg
+  if (niva.mal) {
+    const x = X(niva.mal);
+    ctx.fillStyle = "#8a5cd6"; ctx.fillRect(x - 5 * S, Y(GY - 230), 10 * S, 230 * S);
+    ctx.fillStyle = "#ffd34d"; ctx.beginPath(); ctx.moveTo(x + 5 * S, Y(GY - 230)); ctx.lineTo(x + 95 * S, Y(GY - 195)); ctx.lineTo(x + 5 * S, Y(GY - 160)); ctx.fill();
+    ctx.font = `800 ${32 * S}px ${FONT}`; ctx.fillStyle = "#7a3fd6"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("★", x + 38 * S, Y(GY - 195));
+  }
+  // Ulvar
+  ctx.globalAlpha = ulvar.puff > 0 ? 1 - ulvar.puff * 2 : 0.95;
+  bilde(ulvar.sierTid > 0 ? "ulvarPeker" : "ulvar", ulvar.x, ulvar.y, 150, grr.x > ulvar.x, true);
+  ctx.globalAlpha = 1;
+  // fiender
+  for (const e of fiender) {
+    const skala = e.lille ? 0.45 : 1;
+    let n = e.type, h = 160, rot = 0, alpha = e.dod ? Math.max(0, 1 - e.dodT / 1.2) : 1;
+    if (e.type === "heks") { n = e.kast > 0 ? "heksKast" : "heks"; h = 165; }
+    if (e.type === "trollmann") { n = e.kast > 0 ? "trollmannKast" : "trollmann"; h = 170; }
+    if ((e.type === "heks" || e.type === "trollmann") && e.dod && !e.boble) { n = "slemBeseiret"; h = 110; }
+    if (e.type === "heksKost") { n = "heksKost"; h = 140; }
+    if (e.type === "edderkopp") { n = Math.floor(e.t * 6) % 2 ? "edderkopp2" : "edderkopp"; h = 80; if (e.dod) rot = Math.PI; }
+    if (e.type === "henger") {
+      n = "edderkoppHenger"; h = 110;
+      ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(e.x), 0); ctx.lineTo(X(e.x), Y(e.y - h * skala + 10)); ctx.stroke();
+    }
+    if (e.dod && e.type === "henger") rot = Math.PI;
+    const yb = e.y + (e.type === "heksKost" ? 30 : 0);
+    if (e.blink > 0) { ctx.save(); ctx.globalCompositeOperation = "source-over"; }
+    bilde(n, e.x, rot ? yb - h * skala : yb, h * skala, e.dir > 0, false, (e.blink > 0 ? 0.6 : 1) * alpha, rot);
+    if (e.blink > 0) ctx.restore();
+    if (e.loftet > 0 && klar(IMG.lofteformel)) bilde("lofteformel", e.x, e.y + 20, h * skala + 40, true, true, 0.6);
+    if (e.boble && e.dod && klar(IMG.boble)) { const r = 80 * S; ctx.globalAlpha = alpha; ctx.drawImage(IMG.boble, X(e.x) - r, Y(e.y - e.dodT * 300 - 60) - r, r * 2, r * 2); ctx.globalAlpha = 1; }
+  }
+  // boss
+  if (boss) tegnBoss();
+  // Grr
+  let gn = "grr";
+  if (grr.sover > 0) gn = "grrSover";
+  else if (grr.au > 0) gn = "grrAu";
+  else if (grr.kast > 0) gn = "grrKast";
+  else if (!grr.paa || grr.loftet > 0) gn = "grrHopp";
+  else if (grr.gaaT > 0) gn = Math.floor(grr.gaaT * 7) % 2 ? "grrGaa" : "grr";
+  const blink = grr.usaarbar > 0 && Math.floor(grr.usaarbar * 12) % 2 === 0;
+  if (grr.usynlig > 0) gn = "grrUsynlig";
+  if (!blink || grr.usynlig > 0) bilde(gn, grr.x, grr.y + 4, 150, grr.dir > 0, true, grr.usynlig > 0 ? 0.55 : 1);
+  if (grr.loftet > 0) bilde("lofteformel", grr.x, grr.y + 20, 200, true, true, 0.5);
+  if (grr.fast > 0) bilde("nettball", grr.x, grr.y - 10, 110, true, true, 0.85);
+  if (grr.sover > 0 || grr.sovn > 0.05) {
+    ctx.font = `800 ${30 * S}px ${FONT}`; ctx.fillStyle = "#e6d6ff"; ctx.textAlign = "center";
+    ctx.fillText("Z".repeat(1 + Math.floor((grr.sover > 0 ? 1 : grr.sovn) * 3)), X(grr.x + 30), Y(grr.y - 170 - Math.sin(t * 3) * 8));
+    if (grr.sover <= 0) { ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.fillRect(X(grr.x - 45), Y(grr.y - 200), 90 * S, 10 * S); ctx.fillStyle = "#b48cff"; ctx.fillRect(X(grr.x - 45), Y(grr.y - 200), 90 * S * grr.sovn, 10 * S); }
+  }
+  if (boss && boss.bur) {
+    const b = boss.bur;
+    if (!b.fanget && b.t < 0.9) { ctx.strokeStyle = `rgba(255,230,80,${0.4 + 0.4 * Math.sin(t * 20)})`; ctx.lineWidth = 5; ctx.setLineDash([12, 8]); ctx.beginPath(); ctx.ellipse(X(b.x), Y(GY - 5), 80 * S, 18 * S, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    else bilde("lynbur", b.fanget ? grr.x : b.x, GY + 10, 210, true, true, b.fanget ? 1 : Math.max(0, 1.3 - b.t));
+  }
+  // skudd og effekter
+  for (const s of skudd) {
+    const n = s.type === "lyn" ? "skuddRod" : s.type === "flamme" ? "skuddRod" : s.type;
+    const h = s.type === "boble" ? 100 : s.type === "nettball" ? 75 : s.type === "lyn" ? 70 : 50;
+    if (s.type === "lyn") { tegnLyn(s); continue; }
+    if (s.type === "flamme") {
+      const r = 30 * S, g = ctx.createRadialGradient(X(s.x), Y(s.y), 2, X(s.x), Y(s.y), r);
+      g.addColorStop(0, "#fff6b0"); g.addColorStop(0.4, "#ffb020"); g.addColorStop(1, "rgba(230,60,20,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X(s.x), Y(s.y), r, 0, 7); ctx.fill(); continue;
+    }
+    bilde(n, s.x, s.y + h / 2, h, s.vx >= 0, s.type === "skuddBla" || s.type === "boble", 1, s.type === "nettball" ? performance.now() / 200 : 0);
+  }
+  for (const e of effekter) {
+    const a = Math.min(1, e.liv / e.maks * 1.5);
+    bilde(e.bilde, e.x, e.y + e.h / 2, e.h * (1.1 - 0.1 * a), !e.speil, true, a);
+  }
+  for (const p of gnister) { ctx.fillStyle = p.farge; ctx.globalAlpha = Math.min(1, p.liv * 2); ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 6 * S * Math.max(.3, p.liv), 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  if (ulvar.sierTid > 0) snakkeboble(X(ulvar.x), Y(ulvar.y - 160), ulvar.sier);
+  tegnHud();
+  // joystick
+  if (joy) { ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(joy.x0, joy.y0, 60, 0, 7); ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.beginPath(); ctx.arc(joy.x0 + joyAkse * 60, joy.y0, 28, 0, 7); ctx.fill(); }
+}
+function tegnLyn(s) {
+  const lengde = 130, dir = Math.sign(s.vx) || 1;
+  ctx.save(); ctx.shadowColor = "#fff36b"; ctx.shadowBlur = 18; ctx.lineJoin = "round";
+  for (const [bredde, farge] of [[14, "#ffd000"], [6, "#fffbe0"]]) {
+    ctx.strokeStyle = farge; ctx.lineWidth = bredde * S; ctx.beginPath();
+    for (let i = 0; i <= 6; i++) { const x = s.x - dir * lengde * i / 6, y = s.y + (i % 2 ? -1 : 1) * (14 + Math.random() * 8); i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function tegnBoss() {
+  const b = boss, t = performance.now() / 1000;
+  let n, h, rot = 0;
+  if (b.type === "edderkopp") {
+    h = 220; n = "kjempeedderkopp";
+    if (b.tilstand === "hoppKlar" || b.tilstand === "hopp") n = "kjempeedderkoppAngrep";
+    if (b.tilstand === "skytKlar" || b.tilstand === "skyt") n = "kjempeedderkoppSkyter";
+    if (b.tilstand === "svimmel" || b.tilstand === "dod") n = "kjempeedderkoppBeseiret";
+    bilde(n, b.x, b.y + 10, h, b.dir > 0, false, b.blink > 0 ? 0.6 : 1);
+    if (b.tilstand === "svimmel") { ctx.font = `800 ${34 * S}px ${FONT}`; ctx.textAlign = "center"; ctx.fillStyle = "#ffd34d"; ctx.fillText("💫", X(b.x + Math.sin(t * 6) * 40), Y(b.y - 230)); }
+  } else {
+    h = 240; n = "skarnhild";
+    if (b.tilstand === "lyn") n = "skarnhildLyn";
+    if (b.tilstand === "flamme") n = "skarnhildFlamme";
+    if (b.tilstand === "bur" || b.tilstand === "loft") n = "skarnhildLoft";
+    if (b.tilstand === "dod") { n = "skarnhildBeseiret"; h = 190; }
+    bilde(n, b.x, b.y + 6, h, b.dir > 0, false, b.blink > 0 ? 0.6 : 1);
+  }
+  // livsmåler
+  if (b.tilstand !== "dod") {
+    const bw = Math.min(420, W * 0.4), bx = (W - bw) / 2, by = 54;
+    ctx.fillStyle = "rgba(0,0,0,.5)"; rundRekt(bx - 4, by - 4, bw + 8, 26, 12); ctx.fill();
+    ctx.fillStyle = b.type === "edderkopp" ? "#ff9a3d" : "#b06bff"; rundRekt(bx, by, bw * b.hp / b.maks, 18, 9); ctx.fill();
+    ctx.font = `800 18px ${FONT}`; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText(b.navn, W / 2, by - 4);
+  }
+}
+function tegnHud() {
+  const x0 = 14;
+  for (let i = 0; i < grr.maks; i++) if (klar(IMG.hjerte)) { ctx.globalAlpha = i < grr.hjerter ? 1 : 0.22; ctx.drawImage(IMG.hjerte, x0 + i * 38, 12, 34, 30); }
+  ctx.globalAlpha = 1;
+  ctx.font = `800 24px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillStyle = "#fff";
+  ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowOffsetY = 2;
+  if (klar(IMG.stjerne)) ctx.drawImage(IMG.stjerne, x0, 48, 30, 30);
+  ctx.fillText(grr.stjerner, x0 + 36, 48);
+  if (niva.edderkopper) ctx.fillText(`🕷️ ${niva.tatt} / ${niva.totalEdd}`, x0 + 90, 48);
+  ctx.shadowColor = "transparent"; ctx.shadowOffsetY = 0;
+}
+
+/* =====================================================================
+   FLYBANENE (fra flybaner.html, med mål)
+   ===================================================================== */
+const FYS = { g:1200, gHold:3500, minFart:150, maksFart:1900, luft:0.0003, sky:0.4, pxPerMeter:14, rundeTid:45, stjerneTid:1.5, finLandingBonus:1.08, kmtPerFart:1000 / 1500 };
+const FLY1_MAL = 1000;   // meter fram til slottet
+const RING = { hoyde:720, g:1500, flaks:520, startFart:300, maksFart:500, fartOkning:4, avstand:480, ringR:100, hjerter:5, usaarbar:1.6, mal:15 };
+function lagSkyer(seed) {
+  let s = seed >>> 0;
+  const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const px = [-2000, 0], ph = [0, 0]; let opp = true;
+  function utvid(tilX) {
+    while (px[px.length - 1] < tilX) {
+      const x0 = px[px.length - 1], n = px.length, vanske = Math.min(1, x0 / 22000);
+      const L = 330 + rnd() * 260 + vanske * 120, A = (55 + rnd() * 70) * (1 + vanske * 0.9), startRolig = Math.min(1, n / 6);
+      px.push(x0 + L); ph.push((opp ? A : -A) * (0.35 + 0.65 * startRolig)); opp = !opp;
+    }
+  }
+  utvid(4000); let sist = 1;
+  function finn(x) { utvid(x + 3000); if (x < px[sist - 1] || x >= px[sist]) { let lo = 1, hi = px.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (px[m] <= x) lo = m + 1; else hi = m; } sist = lo; } return sist; }
+  return {
+    h(x) { const i = finn(x), x0 = px[i-1], x1 = px[i], t = (x - x0) / (x1 - x0); return ph[i-1] + (ph[i] - ph[i-1]) * (1 - Math.cos(Math.PI * t)) / 2; },
+    d(x) { const i = finn(x), x0 = px[i-1], x1 = px[i], t = (x - x0) / (x1 - x0); return (ph[i] - ph[i-1]) * Math.PI * Math.sin(Math.PI * t) / (2 * (x1 - x0)); },
+    topper(fra, til) { utvid(til); const r = []; for (let i = 0; i < px.length; i++) if (px[i] >= fra && px[i] < til && ph[i] > 0) r.push([px[i], ph[i]]); return r; },
+  };
+}
+function steg1(b, sky, hold, dt) {
+  let hendelse = null;
+  b.vy -= (FYS.g + (hold ? FYS.gHold : 0)) * dt;
+  const fart = Math.hypot(b.vx, b.vy), k = 1 - FYS.luft * fart * dt;
+  b.vx *= k; b.vy *= k; b.x += b.vx * dt; b.y += b.vy * dt;
+  const s = sky.h(b.x);
+  if (b.y <= s) {
+    const d = sky.d(b.x), n = Math.hypot(1, d), tx = 1 / n, ty = d / n;
+    let vt = b.vx * tx + b.vy * ty;
+    if (!b.paa && b.luftTid > 0.2) { const v = Math.hypot(b.vx, b.vy) || 1; if (vt / v > 0.93 && d < 0) { vt *= FYS.finLandingBonus; hendelse = "fin"; } else if (vt / v < 0.7) hendelse = "dump"; }
+    vt = Math.max(FYS.minFart, Math.min(FYS.maksFart, vt));
+    b.vx = vt * tx; b.vy = vt * ty; b.y = s; b.paa = true; b.luftTid = 0;
+    b.vx *= 1 - FYS.sky * dt; b.vy *= 1 - FYS.sky * dt;
+  } else if (b.y - s > 3) { b.paa = false; b.luftTid += dt; }
+  if (b.vx < FYS.minFart * 0.8) b.vx = FYS.minFart * 0.8;
+  return hendelse;
+}
+let fly = null;
+function startFly(n) {
+  modus = "fly"; skjul("formler"); skjul("venstreHjelp"); gnister = [];
+  if (n === 1) {
+    const sky = lagSkyer((Math.random() * 1e9) | 0);
+    fly = { n, sky, g:{ x:0, y:0, vx:400, vy:0, paa:true, luftTid:0, vinkel:0 }, tid:FYS.rundeTid, stj:[], antStj:0, kam:{ x:0, s:1 }, ferdig:0, sagt:new Set() };
+    for (const [x, h] of sky.topper(600, 30000)) if (Math.random() < 0.55) fly.stj.push({ x, y:h + 110 + Math.random() * 170, tatt:false });
+  } else {
+    fly = { n, g:{ x:0, y:RING.hoyde * 0.45, vy:0, vinkel:0 }, ringer:[], hindre:[], fart:RING.startFart, poeng:0, rekke:0, hjerter:RING.hjerter, usaarbar:0, venter:true, nesteX:700, ringNr:0, ferdig:0, tid:0 };
+    lagRinger();
+  }
+}
+const flyHold = () => holdt("hopp") || holdt("fart") || holdt("skudd") || holdt("ned") || skjermHold;
+const flyTrykk = () => { let t = false; for (const k of ["hopp","fart","skudd","ned","trykk"]) if (tatt(k)) t = true; return t; };
+function lagRinger() {
+  const f = fly;
+  while (f.nesteX < f.g.x + 3000) {
+    const forrige = f.ringer.length ? f.ringer[f.ringer.length - 1].y : RING.hoyde * 0.45;
+    const sving = Math.min(240, 110 + f.ringNr * 8);
+    const y = Math.max(160, Math.min(RING.hoyde - 160, forrige + (Math.random() * 2 - 1) * sving));
+    const fraBunn = y > RING.hoyde * 0.5 ? Math.random() < 0.8 : Math.random() < 0.2;
+    f.ringer.push({ x:f.nesteX, y, fraBunn, tatt:false, bom:false });
+    if (f.ringNr >= 2 && Math.random() < Math.min(0.65, 0.25 + f.ringNr * 0.03)) {
+      const hy = y < RING.hoyde / 2 ? y + 220 + Math.random() * 70 : y - 220 - Math.random() * 70;
+      f.hindre.push({ x:f.nesteX + RING.avstand / 2, y0:Math.max(80, Math.min(RING.hoyde - 80, hy)), y:hy, type:Math.random() < 0.5 ? "stormsky" : "flaggermus", fase:Math.random() * 6, truffet:false });
+    }
+    f.nesteX += RING.avstand - Math.min(80, f.ringNr * 3); f.ringNr++;
+  }
+}
+function flyFeil(tekst) {
+  visKort({ bilder:["grrAu"], tittel:"Nesten!", tekst, knapp:"PRØV IGJEN 🧹", ok:() => startFly(fly.n) });
+}
+function oppdaterFly(dt) {
+  if (tatt("pause")) { pause(); return; }
+  const f = fly;
+  for (const p of gnister) { p.vy -= 900 * dt; p.x += p.vx * dt; p.y += (f.n === 1 ? p.vy : -p.vy) * dt; p.liv -= dt; } gnister = gnister.filter(p => p.liv > 0);
+  if (f.n === 1) {
+    const hold = flyHold() && !f.ferdig;
+    if (!f.ferdig) { f.tid -= dt; }
+    for (let i = 0; i < 4; i++) {
+      const h = steg1(f.g, f.sky, hold, dt / 4);
+      if (h === "fin") { rop("Fin landing! ✨"); pip(880, 0.15, "triangle"); }
+      else if (h === "dump") pip(160, 0.15, "sawtooth", 0.06);
+    }
+    for (const s of f.stj) if (!s.tatt && Math.abs(s.x - f.g.x) < 70 && Math.abs(s.y - (f.g.y + 50)) < 90) { s.tatt = true; f.antStj++; f.tid = Math.min(FYS.rundeTid, f.tid + FYS.stjerneTid); pip(1200 + f.antStj * 20, 0.12); }
+    const m = Math.floor(f.g.x / FYS.pxPerMeter), kmt = Math.round(Math.hypot(f.g.vx, f.g.vy) * FYS.kmtPerFart);
+    for (const v of [250, 500, 750]) if (m >= v && !f.sagt.has(v)) { f.sagt.add(v); rop(`${v} m! Bare ${FLY1_MAL - v} igjen!`); pip(660, .12); }
+    if (kmt >= 1000 && !f.sagt.has("k")) { f.sagt.add("k"); rop("1000 km/t! 🔥"); pip(1500, .2, "triangle"); }
+    if (kmt < 850) f.sagt.delete("k");
+    if (m >= FLY1_MAL && !f.ferdig) { f.ferdig = 0.01; rop("Slottet er i sikte! 🏰", 2200); pip(523, .15); setTimeout(() => pip(659, .15), 150); setTimeout(() => pip(784, .3), 300); }
+    if (f.ferdig) { f.ferdig += dt; f.g.vx *= Math.pow(0.6, dt); if (f.ferdig > 2.4) nesteSteg(); }
+    else if (f.tid <= 0) flyFeil(`Grr fløy ${m} meter. Du må komme ${FLY1_MAL} meter for å nå slottet. Husk: hold når du suser ned, slipp på vei opp!`);
+  } else {
+    const g = f.g;
+    if (flyTrykk() && !f.ferdig) { f.venter = false; g.vy = -RING.flaks; pip(520 + Math.random() * 80, 0.08, "triangle", 0.08); }
+    if (f.venter) { f.tid += dt; g.y = RING.hoyde * 0.45 + Math.sin(f.tid * 3) * 14; g.x += f.fart * 0.35 * dt; return; }
+    f.tid += dt;
+    f.fart = Math.min(RING.maksFart, f.fart + RING.fartOkning * dt); f.usaarbar = Math.max(0, f.usaarbar - dt);
+    g.vy += RING.g * dt; g.y += g.vy * dt; g.x += f.fart * (f.ferdig ? 1.6 : 1) * dt;
+    g.vinkel += (Math.max(-0.5, Math.min(0.7, g.vy / 900)) - g.vinkel) * 0.2;
+    if (g.y < 50) { g.y = 50; g.vy = Math.max(0, g.vy); }
+    if (g.y > RING.hoyde - 60) { g.y = RING.hoyde - 60; g.vy = -RING.flaks * 0.9; pip(300, 0.1, "sine", 0.08); }
+    if (f.ferdig) { f.ferdig += dt; if (g.y > RING.hoyde * 0.4) g.vy = Math.min(g.vy, -150); if (f.ferdig > 2.4) nesteSteg(); return; }
+    lagRinger();
+    const au = () => {
+      if (f.usaarbar > 0) return; f.hjerter--; f.usaarbar = RING.usaarbar; f.rekke = 0; pip(140, 0.3, "sawtooth", 0.1);
+      if (f.hjerter <= 0) flyFeil(`Grr fløy gjennom ${f.poeng} av ${RING.mal} ringer. Trykk litt og litt for å holde deg oppe, og fly midt i ringene!`);
+      else rop("Au! ❤️ " + f.hjerter);
+    };
+    for (const r of f.ringer) {
+      if (r.tatt || r.bom || g.x < r.x) continue;
+      if (Math.abs(g.y - r.y) < RING.ringR - 15) {
+        r.tatt = true; f.poeng++; f.rekke++; pip(880 + Math.min(f.rekke, 10) * 60, 0.14, "triangle");
+        if (f.poeng >= RING.mal) { f.ferdig = 0.01; rop("15 ringer! Porten åpner seg! 🏰", 2400); pip(523, .15); setTimeout(() => pip(659, .15), 150); setTimeout(() => pip(784, .3), 300); }
+        else if (f.rekke % 5 === 0) rop(`${f.rekke} på rad! 🔥`);
+      } else { r.bom = true; f.rekke = 0; }
+    }
+    for (const r of f.ringer) {
+      if (Math.abs(g.x - r.x) > 22) continue;
+      if (r.fraBunn && g.y > r.y + RING.ringR + 10) au();
+      if (!r.fraBunn && g.y < r.y - RING.ringR - 10) au();
+    }
+    for (const o of f.hindre) {
+      if (o.type === "flaggermus") o.y = o.y0 + Math.sin(f.tid * 2.2 + o.fase) * 70;
+      if (!o.truffet && Math.hypot(g.x - o.x, g.y - o.y) < (o.type === "stormsky" ? 68 : 50)) { o.truffet = true; au(); }
+    }
+    f.ringer = f.ringer.filter(r => r.x > g.x - 800); f.hindre = f.hindre.filter(o => o.x > g.x - 800);
+  }
+}
+function tegnHimmel(forskyv) {
+  const im = IMG.bg_himmelen;
+  if (!klar(im)) { ctx.fillStyle = "#8fd3ff"; ctx.fillRect(0, 0, W, H); return; }
+  const bh = H, bw = bh * im.naturalWidth / im.naturalHeight, off = -(forskyv % (bw * 2));
+  for (let x = off - bw * 2; x < W; x += bw * 2) {
+    ctx.drawImage(im, x, 0, bw, bh);
+    ctx.save(); ctx.translate(x + bw * 2, 0); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, bw, bh); ctx.restore();
+  }
+}
+function tegnFly() {
+  const f = fly, t = performance.now() / 1000;
+  if (f.n === 1) {
+    const g = f.g, bunn = -260, kam = f.kam;
+    kam.s += (H / Math.max(620, g.y + 300 - bunn) - kam.s) * 0.08;
+    kam.x = g.x - (W * 0.3) / kam.s;
+    const s = kam.s, sx = x => (x - kam.x) * s, sy = y => H - (y - bunn) * s;
+    tegnHimmel(kam.x * 0.06);
+    // slottet dukker opp i det fjerne mot slutten
+    const igjen = FLY1_MAL - g.x / FYS.pxPerMeter;
+    if (igjen < 250 && klar(IMG.bg_slottet)) {
+      const a = Math.min(1, (250 - igjen) / 150), w = W * 0.42, h = w * 756 / 1344;
+      ctx.globalAlpha = a * 0.95; ctx.save(); rundRekt(W - w - 20, H * 0.12, w, h, 30); ctx.clip(); ctx.drawImage(IMG.bg_slottet, W - w - 20, H * 0.12, w, h); ctx.restore(); ctx.globalAlpha = 1;
+    }
+    // målflagg ved 1000 m
+    const mx = sx(FLY1_MAL * FYS.pxPerMeter);
+    if (mx > -100 && mx < W + 100) {
+      const by = sy(f.sky.h(FLY1_MAL * FYS.pxPerMeter));
+      ctx.fillStyle = "#8a5cd6"; ctx.fillRect(mx - 4 * s, by - 220 * s, 8 * s, 220 * s);
+      ctx.fillStyle = "#ffd34d"; ctx.beginPath(); ctx.moveTo(mx + 4 * s, by - 220 * s); ctx.lineTo(mx + 80 * s, by - 190 * s); ctx.lineTo(mx + 4 * s, by - 160 * s); ctx.fill();
+      ctx.font = `800 ${Math.max(16, 28 * s)}px ${FONT}`; ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.lineWidth = 5;
+      ctx.strokeText("🏰 Slottet", mx, by - 236 * s); ctx.fillText("🏰 Slottet", mx, by - 236 * s);
+    }
+    for (const st of f.stj) {
+      if (st.tatt) continue; const x = sx(st.x); if (x < -80 || x > W + 80) continue;
+      const r = 34 * s * (1 + 0.08 * Math.sin(t * 5 + st.x)); if (klar(IMG.stjerne)) ctx.drawImage(IMG.stjerne, x - r, sy(st.y) - r, r * 2, r * 2);
+    }
+    const kmt = Math.round(Math.hypot(g.vx, g.vy) * FYS.kmtPerFart), hold = flyHold() && !f.ferdig;
+    const malV = g.paa ? Math.atan(f.sky.d(g.x)) : Math.max(-0.9, Math.min(0.9, Math.atan2(g.vy, g.vx)));
+    g.vinkel += (malV - g.vinkel) * 0.25;
+    const im = kmt > 700 || hold ? IMG.grrKostFort : IMG.grrKost;
+    if (klar(im)) { const hh = 170 * s, ww = hh * im.naturalWidth / im.naturalHeight; ctx.save(); ctx.translate(sx(g.x), sy(g.y)); ctx.rotate(-g.vinkel); if (hold) { ctx.shadowColor = "#5fe08a"; ctx.shadowBlur = 24; } ctx.drawImage(im, -ww / 2, -hh * 0.92, ww, hh); ctx.restore(); }
+    const grad = ctx.createLinearGradient(0, sy(200), 0, H); grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.45, "#e6dcff"); grad.addColorStop(1, "#b9a2f0");
+    ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W + 6; x += 6) ctx.lineTo(x, sy(f.sky.h(kam.x + x / s) - 14)); ctx.lineTo(W + 6, H); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+    const avst = 46; for (let wx = Math.floor(kam.x / avst) * avst; wx < kam.x + W / s + avst; wx += avst) { const r = (20 + 10 * Math.sin(wx * 0.37)) * s; ctx.beginPath(); ctx.arc(sx(wx), sy(f.sky.h(wx) - 14) + r * 0.55, r, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); }
+    for (const p of gnister) { ctx.fillStyle = p.farge; ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), 6 * s, 0, 7); ctx.fill(); }
+    // HUD
+    const m = Math.min(FLY1_MAL, Math.floor(g.x / FYS.pxPerMeter));
+    ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowOffsetY = 2; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.font = `800 ${Math.min(52, W * 0.06)}px ${FONT}`; ctx.fillText(`${m} / ${FLY1_MAL} m`, W / 2, 10);
+    ctx.textAlign = "left"; ctx.font = `800 26px ${FONT}`; ctx.fillStyle = kmt >= 1000 ? "#ffd34d" : "#fff"; ctx.textBaseline = "bottom"; ctx.fillText(`🧹 ${kmt} km/t`, 16, H - 14);
+    ctx.shadowColor = "transparent";
+    const bw = Math.min(170, W * 0.26); ctx.fillStyle = "rgba(255,255,255,.3)"; rundRekt(W - bw - 70, 16, bw, 16, 8); ctx.fill();
+    ctx.fillStyle = "#ffd34d"; rundRekt(W - bw - 70, 16, bw * Math.max(0, f.tid) / FYS.rundeTid, 16, 8); ctx.fill();
+    ctx.font = `800 22px ${FONT}`; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff"; ctx.fillText("⏰", W - bw - 104, 25);
+    // hjelpeskilt
+    if (!f.ferdig) {
+      const d = g.paa ? f.sky.d(g.x) : g.vy / Math.max(1, g.vx);
+      const nedover = d < -0.05 || (!g.paa && d <= 0.05);
+      const tekst = nedover ? "⬇️ HOLD" : d > 0.05 ? "⬆️ SLIPP" : "…";
+      ctx.font = `800 ${Math.min(40, W * 0.05)}px ${FONT}`; const tw = ctx.measureText(tekst).width + 50;
+      ctx.fillStyle = nedover ? "#5fe08a" : d > 0.05 ? "#ff7a59" : "rgba(0,0,0,.3)"; ctx.strokeStyle = "#fff7e6"; ctx.lineWidth = 4;
+      rundRekt(W / 2 - tw / 2, H - 70, tw, 54, 27); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = nedover ? "#0d3b1f" : "#4a1200"; ctx.textAlign = "center"; ctx.fillText(tekst, W / 2, H - 42);
+    }
+  } else {
+    const g = f.g, S2 = H / RING.hoyde, kx = g.x - (W * 0.28) / S2, sx = x => (x - kx) * S2, sy = y => y * S2;
+    tegnHimmel(kx * 0.08);
+    const ring = (r, del) => {
+      const x = sx(r.x), y = sy(r.y); if (x < -150 || x > W + 150) return;
+      const ry = RING.ringR * S2, rx = ry * 0.32;
+      if (del === "bak") { ctx.strokeStyle = r.fraBunn ? "#b8862e" : "#9c8fb5"; ctx.lineWidth = 14 * S2; ctx.setLineDash(r.fraBunn ? [] : [16 * S2, 8 * S2]); ctx.beginPath(); ctx.moveTo(x, r.fraBunn ? y + ry : y - ry); ctx.lineTo(x, r.fraBunn ? H : 0); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.lineWidth = 12 * S2; ctx.strokeStyle = r.tatt ? "#9cff9c" : "#ffcf33"; ctx.shadowColor = "#fff2a8"; ctx.shadowBlur = r.tatt ? 0 : 16;
+      ctx.beginPath(); if (del === "bak") ctx.ellipse(x, y, rx, ry, 0, Math.PI * 0.5, Math.PI * 1.5); else ctx.ellipse(x, y, rx, ry, 0, -Math.PI * 0.5, Math.PI * 0.5);
+      ctx.stroke(); ctx.shadowBlur = 0;
+    };
+    for (const r of f.ringer) ring(r, "bak");
+    for (const o of f.hindre) { const im = IMG[o.type]; if (!klar(im)) continue; const x = sx(o.x); if (x < -200 || x > W + 200) continue;
+      const hh = (o.type === "stormsky" ? 150 : 95) * S2, ww = hh * im.naturalWidth / im.naturalHeight; ctx.globalAlpha = o.truffet ? 0.4 : 1; ctx.drawImage(im, x - ww / 2, sy(o.y) - hh / 2, ww, hh); ctx.globalAlpha = 1; }
+    const blink = f.usaarbar > 0 && Math.floor(f.usaarbar * 10) % 2 === 0;
+    const im = f.usaarbar > RING.usaarbar - 0.5 ? IMG.grrAu : (g.vy < -200 ? IMG.grrKostFort : IMG.grrKost);
+    if (klar(im) && !blink) { const hh = 120 * S2, ww = hh * im.naturalWidth / im.naturalHeight; ctx.save(); ctx.translate(sx(g.x), sy(g.y)); ctx.rotate(g.vinkel); ctx.drawImage(im, -ww * 0.5, -hh * 0.55, ww, hh); ctx.restore(); }
+    for (const r of f.ringer) ring(r, "foran");
+    for (let i = -1; i < W / (70 * S2) + 2; i++) { const wx = Math.floor(kx / 70) * 70 + i * 70, r = (38 + 12 * Math.sin(wx * 0.29)) * S2; ctx.beginPath(); ctx.arc(sx(wx), H - 8 * S2, r, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); }
+    // HUD
+    ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowOffsetY = 2; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.font = `800 ${Math.min(52, W * 0.06)}px ${FONT}`; ctx.fillText(`💫 ${f.poeng} / ${RING.mal}`, W / 2, 10); ctx.shadowColor = "transparent";
+    for (let i = 0; i < RING.hjerter; i++) if (klar(IMG.hjerte)) { ctx.globalAlpha = i < f.hjerter ? 1 : 0.22; ctx.drawImage(IMG.hjerte, 14 + i * 38, 12, 34, 30); }
+    ctx.globalAlpha = 1;
+    if (f.venter) { ctx.font = `800 ${Math.min(40, W * 0.05)}px ${FONT}`; ctx.fillStyle = "#ffd34d"; ctx.textBaseline = "middle"; ctx.fillText("Trykk for å fly opp! 🧹", W / 2, H * 0.3); }
+  }
+}
+
+/* =====================================================================
+   KORT, MENY, PAUSE
+   ===================================================================== */
+let kortOk = null, forKort = "bane";
+function visKort({ bilder = [], tittel, tekst, knapp = "OK!", ok = null, knapp2 = null, ok2 = null }) {
+  if (modus !== "kort") forKort = modus;
+  modus = "kort"; kortOk = ok;
+  const kb = document.getElementById("kortBilder"); kb.innerHTML = "";
+  for (const b of bilder) { const i = document.createElement("img"); i.src = SRC(b); i.alt = ""; kb.append(i); }
+  document.getElementById("kortTittel").textContent = tittel;
+  document.getElementById("kortTekst").innerHTML = tekst;
+  document.getElementById("kortKnapp").textContent = knapp;
+  const k2 = document.getElementById("kortKnapp2"); k2.classList.toggle("skjult", !knapp2); if (knapp2) { k2.textContent = knapp2; k2.onclick = () => { skjul("kort"); ok2(); }; }
+  vis("kort"); si(tittel);
+  setTimeout(() => document.getElementById("kortKnapp").focus(), 50);
+  trykket.clear();
+}
+function lukkKort() {
+  skjul("kort"); const f = kortOk; kortOk = null;
+  if (f) f(); else modus = forKort;
+  trykket.clear();
+}
+document.getElementById("kortKnapp").onclick = () => lukkKort();
+let forPause = "bane";
+function pause() { if (modus === "pause" || modus === "meny") return; forPause = modus; modus = "pause"; vis("pause"); trykket.clear(); }
+document.getElementById("pauseKnapp").onclick = () => pause();
+document.getElementById("fortsettKnapp").onclick = () => { skjul("pause"); modus = forPause; trykket.clear(); };
+document.getElementById("tilMenyKnapp").onclick = () => { skjul("pause"); visMeny(); };
+function visMeny() {
+  modus = "meny"; skjul("formler"); skjul("filmTekst"); skjul("venstreHjelp"); skjul("kort"); skjul("pause"); vis("meny");
+  try { speechSynthesis.cancel(); } catch (e) {}
+  const kap = document.getElementById("kapitler"); kap.innerHTML = "";
+  STEG.forEach((s, i) => {
+    if (!s.navn || i > (DATA.lengst || 0)) return;
+    const b = document.createElement("button"); b.textContent = s.navn; b.onclick = () => gaaTilSteg(i); kap.append(b);
+  });
+  document.getElementById("spillKnapp").textContent = DATA.steg > 0 ? "FORTSETT 🪄" : "SPILL! 🪄";
+}
+document.getElementById("spillKnapp").onclick = () => { try { (AC = AC || new (window.AudioContext || window.webkitAudioContext)()).resume(); } catch (e) {} gaaTilSteg(DATA.steg || 0); };
+document.getElementById("nyttKnapp").onclick = () => { DATA.steg = 0; lagre(); gaaTilSteg(0); };
+
+/* =====================================================================
+   HOVEDLØKKE
+   ===================================================================== */
+let forrige = performance.now(), menyX = 0;
+function loop(n) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (n - forrige) / 1000); forrige = n;
+  try { steg(dt); } catch (e) { console.error(e); }
+}
+function steg(dt) {
+  lesPad();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (modus === "meny") {
+    menyX += 40 * dt; tegnHimmel(menyX);
+    if (tatt("ok") || tatt("hopp")) document.getElementById("spillKnapp").click();
+  } else if (modus === "film") { oppdaterFilm(dt); if (modus === "film") tegnFilm(); }
+  else if (modus === "bane") { oppdaterBane(dt); if (modus === "bane" || modus === "kort" || modus === "pause") tegnBane(); }
+  else if (modus === "fly") { oppdaterFly(dt); if (modus === "fly" || modus === "kort") tegnFly(); }
+  else if (modus === "kort" || modus === "pause") {
+    if (forKort === "fly" || (modus === "pause" && forPause === "fly")) tegnFly(); else if (niva && (forKort === "bane" || forPause === "bane")) tegnBane();
+    if (modus === "kort" && (tatt("ok") || tatt("hopp"))) lukkKort();
+    if (modus === "pause" && tatt("pause")) document.getElementById("fortsettKnapp").click();
+  }
+}
+document.addEventListener("touchmove", e => e.preventDefault(), { passive:false });
+// for testing i nettleserkonsollen
+window.heks = { gaaTilSteg, get grr() { return grr; }, get boss() { return boss; }, get niva() { return niva; }, get fiender() { return fiender; }, get fly() { return fly; }, get modus() { return modus; }, get stegNr() { return stegNr; }, skadBoss, brukFormel };
+visMeny();
+requestAnimationFrame(loop);
+}
+</script>
+</body></html>

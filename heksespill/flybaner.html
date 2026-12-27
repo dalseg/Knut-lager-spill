@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="no"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Grr flyr! Flybaner</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../felles/ikoner/ikon-192.png">
+<link rel="apple-touch-icon" href="../felles/ikoner/ikon-180.png">
+<script src="../felles/app.js"></script>
+<meta name="description" content="Et barnespill der en liten trollmann flyr på kosteskaft over himmelen. Bane 1: hold i nedoverbakke på skyene for å få fart og hoppe langt før tiden går ut. Bane 2: trykk for å fly opp gjennom gylne ringer og unngå stormskyer og flaggermus, i flappy-stil. Fargerik tegneseriegrafikk, rekordliste og medaljer.">
+<link rel="stylesheet" href="../felles/skrift.css">
+<style>
+/* To flybaner for heksespillet: 1) Skybølgene (fart i nedoverbakke)  2) Ringjakten (fly gjennom ringer) */
+:root{
+  --natt:#2a1f4e;      /* bakgrunn bak alt */
+  --panel:#43307a;     /* kort */
+  --lys:#fff7e6;       /* tekst */
+  --gull:#ffd34d;      /* knapper, premie */
+  --gronn:#5fe08a;     /* "HOLD" */
+  --rod:#ff7a59;       /* "SLIPP", rekord */
+  --font:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--natt);color:var(--lys);font-family:var(--font);
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;z-index:4;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.hud.av{display:none}
+#midt{top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:clamp(34px,6vw,54px);font-weight:800;line-height:1;text-align:center}
+#midt small{font-size:.5em}
+#rekord{top:calc(10px + env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));font-size:20px;font-weight:600;line-height:1.15}
+#hoyre{top:calc(10px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:24px;font-weight:800}
+#tidRad{display:flex;align-items:center;gap:8px}
+#tidBar{width:min(160px,26vw);height:16px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden;border:2px solid rgba(255,255,255,.6)}
+#tidFyll{height:100%;width:100%;background:linear-gradient(90deg,#b06bff,#ffd34d);border-radius:8px}
+#hoyre img{width:30px;vertical-align:middle}
+#fart{bottom:calc(14px + env(safe-area-inset-bottom,0px));left:max(14px,env(safe-area-inset-left,0px));font-size:clamp(22px,4vw,32px);font-weight:800}
+#fart.rask{color:var(--gull)}
+#hjelp{bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:clamp(26px,5vw,40px);font-weight:800;
+  padding:2px 26px;border-radius:30px;border:4px solid var(--lys);background:rgba(0,0,0,.25);transition:background .15s,opacity .3s}
+#hjelp.ned{background:var(--gronn);color:#0d3b1f;text-shadow:none}
+#hjelp.opp{background:var(--rod);color:#4a1200;text-shadow:none}
+#hjelp.borte{opacity:0}
+#rop{top:30%;left:50%;transform:translate(-50%,-50%) scale(1);font-size:clamp(30px,6vw,52px);font-weight:800;color:var(--gull);
+  opacity:0;transition:opacity .25s,transform .25s;white-space:nowrap}
+#rop.vis{opacity:1;transform:translate(-50%,-50%) scale(1.12)}
+.overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(30,18,60,.75);
+  padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));box-sizing:border-box}
+.overlay.skjult{display:none}
+.kort{background:var(--panel);border:4px solid var(--lys);border-radius:26px;padding:18px 22px;max-width:760px;width:100%;
+  max-height:100%;overflow:auto;box-sizing:border-box;text-align:center}
+.kort h1{font-size:clamp(30px,6vw,48px);margin:0;line-height:1.05;font-weight:800;text-wrap:balance}
+.kort p{font-size:clamp(17px,3.4vw,22px);margin:8px 0;line-height:1.3}
+.baner{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.bane{flex:1 1 260px;max-width:340px;background:rgba(255,255,255,.1);border:3px solid rgba(255,255,255,.5);border-radius:20px;padding:10px 12px}
+.bane img{height:min(110px,18vh)}
+.bane h2{margin:2px 0;font-size:clamp(24px,4.4vw,32px)}
+.bane p{font-size:clamp(15px,3vw,18px);margin:4px 0}
+.stor{font-family:var(--font);font-weight:800;font-size:28px;padding:6px 34px;border-radius:40px;border:4px solid var(--lys);
+  background:var(--gull);color:#3a2300;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.35);margin-top:8px}
+.stor.lilla{background:#c7a6ff}
+.stor:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.stor:focus-visible{outline:3px solid #9be7ff;outline-offset:3px}
+.medaljer{display:flex;justify-content:center;gap:14px;margin:6px 0;font-size:clamp(15px,3vw,19px)}
+.medaljer div{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.medaljer span.m{font-size:clamp(30px,6vw,46px)}
+.medaljer div.av{opacity:.3;filter:grayscale(1)}
+.liste{margin:10px auto 0;border-collapse:collapse;font-size:clamp(15px,3vw,19px)}
+.liste td,.liste th{padding:2px 10px;text-align:left}
+.liste th{font-weight:600;opacity:.8}
+.liste tr.ny td{color:var(--gull);font-weight:800}
+.tast{opacity:.75;font-size:15px !important}
+#rett{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;text-align:center;background:var(--natt);font-size:24px;padding:24px}
+@media (max-height:600px){
+  .kort{padding:10px 16px}.kort p{margin:4px 0;font-size:16px}.bane img{height:60px}
+  .medaljer span.m{font-size:28px}.stor{font-size:22px;padding:4px 26px}
+}
+@media (orientation:portrait) and (max-width:700px){#rett{display:flex}}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<div class="hud" id="rekord"></div>
+<div class="hud" id="midt"></div>
+<div class="hud" id="hoyre"></div>
+<div class="hud av" id="fart"></div>
+<div class="hud borte" id="hjelp">HOLD</div>
+<div class="hud" id="rop"></div>
+
+<div class="overlay" id="meny"><div class="kort">
+  <h1>Grr flyr! 🧹</h1>
+  <p>Velg flybane</p>
+  <div class="baner">
+    <div class="bane">
+      <img src="bilder/grrKostFort.png" alt="">
+      <h2>1. Skybølgene ☁️</h2>
+      <p><b>Hold</b> når Grr suser <b>ned</b> en sky, så får du fart.<br><b>Slipp</b> på vei <b>opp</b>, så hopper kosteskaftet!</p>
+      <p>Hvor langt kommer du før tiden er ute?</p>
+      <div class="medaljer" id="medaljer1"></div>
+      <button class="stor" id="start1">FLY! ☁️</button>
+    </div>
+    <div class="bane">
+      <img src="bilder/grrKost.png" alt="">
+      <h2>2. Ringjakten 💫</h2>
+      <p><b>Trykk</b> for å fly opp. Fly gjennom de <b>gylne ringene</b>.</p>
+      <p>Pass deg for stormskyer og flaggermus! Du har 3 ❤️.</p>
+      <div class="medaljer" id="medaljer2"></div>
+      <button class="stor lilla" id="start2">FLY! 💫</button>
+    </div>
+  </div>
+  <p class="tast">Trykk på skjermen, mellomrom, pil ned / pil opp, eller Xbox-kontroll: A eller RT</p>
+</div></div>
+
+<div class="overlay skjult" id="slutt"><div class="kort">
+  <h1 id="sluttTittel"></h1>
+  <p id="sluttTekst"></p>
+  <div class="medaljer" id="sluttMedaljer"></div>
+  <button class="stor" id="igjenKnapp">PRØV IGJEN 🧹</button>
+  <button class="stor lilla" id="menyKnapp">ANDRE BANE</button>
+  <table class="liste" id="sluttListe"></table>
+</div></div>
+<div id="rett">Snu skjermen på siden 🔄</div>
+
+<script>
+/* =====================================================================
+   BILDER
+   ===================================================================== */
+const BILDER = {
+  grrKost:"bilder/grrKost.png", grrKostFort:"bilder/grrKostFort.png", grrAu:"bilder/grrAu.png",
+  himmel:"bilder/bakgrunn-himmelen.jpg", stjerne:"bilder/stjerne.png", hjerte:"bilder/hjerte.png",
+  stormsky:"bilder/stormsky.png", flaggermus:"bilder/flaggermus.png",
+};
+const IMG = {};
+for (const k in BILDER) { IMG[k] = new Image(); IMG[k].src = BILDER[k]; }
+const klar = im => im && im.complete && im.naturalWidth > 0;
+
+/* =====================================================================
+   MÅL. Endre her.
+   ===================================================================== */
+const MAAL1 = [ { v:1000, ikon:"🥉" }, { v:1500, ikon:"🥈" }, { v:2000, ikon:"🥇" } ];   // meter
+const MAAL2 = [ { v:10, ikon:"🥉" }, { v:25, ikon:"🥈" }, { v:50, ikon:"🥇" } ];         // ringer
+const LAGRING = "heks-flybaner-v1";
+
+/* ===== BANE 1: FYSIKK (samme som seilingen i halvgudspillet) ===== */
+const FYS = {
+  g: 1200, gHold: 3500, minFart: 150, maksFart: 1900, luft: 0.0003, sky: 0.4,
+  pxPerMeter: 14, rundeTid: 45, stjerneTid: 1.5, finLandingBonus: 1.08,
+  kmtPerFart: 1000 / 1500,   // 1500 px/s vises som 1000 km/t
+};
+function lagSkyer(seed) {
+  let s = seed >>> 0;
+  const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const px = [-2000, 0], ph = [0, 0];
+  let opp = true;
+  function utvid(tilX) {
+    while (px[px.length - 1] < tilX) {
+      const x0 = px[px.length - 1], n = px.length;
+      const vanske = Math.min(1, x0 / 22000);
+      const L = 330 + rnd() * 260 + vanske * 120;
+      const A = (55 + rnd() * 70) * (1 + vanske * 0.9);
+      const startRolig = Math.min(1, n / 6);
+      px.push(x0 + L); ph.push((opp ? A : -A) * (0.35 + 0.65 * startRolig)); opp = !opp;
+    }
+  }
+  utvid(4000);
+  let sist = 1;
+  function finn(x) {
+    utvid(x + 3000);
+    if (x < px[sist - 1] || x >= px[sist]) {
+      let lo = 1, hi = px.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (px[mid] <= x) lo = mid + 1; else hi = mid; }
+      sist = lo;
+    }
+    return sist;
+  }
+  return {
+    h(x) { const i = finn(x), x0 = px[i-1], x1 = px[i], t = (x - x0) / (x1 - x0);
+      return ph[i-1] + (ph[i] - ph[i-1]) * (1 - Math.cos(Math.PI * t)) / 2; },
+    d(x) { const i = finn(x), x0 = px[i-1], x1 = px[i], t = (x - x0) / (x1 - x0);
+      return (ph[i] - ph[i-1]) * Math.PI * Math.sin(Math.PI * t) / (2 * (x1 - x0)); },
+    topper(fra, til) { utvid(til); const r = [];
+      for (let i = 0; i < px.length; i++) if (px[i] >= fra && px[i] < til && ph[i] > 0) r.push([px[i], ph[i]]); return r; },
+  };
+}
+function steg1(b, sky, hold, dt) {
+  let hendelse = null;
+  b.vy -= (FYS.g + (hold ? FYS.gHold : 0)) * dt;
+  const fart = Math.hypot(b.vx, b.vy), k = 1 - FYS.luft * fart * dt;
+  b.vx *= k; b.vy *= k; b.x += b.vx * dt; b.y += b.vy * dt;
+  const s = sky.h(b.x);
+  if (b.y <= s) {
+    const d = sky.d(b.x), n = Math.hypot(1, d), tx = 1 / n, ty = d / n;
+    let vt = b.vx * tx + b.vy * ty;
+    if (!b.paa && b.luftTid > 0.2) {
+      const v = Math.hypot(b.vx, b.vy) || 1;
+      if (vt / v > 0.93 && d < 0) { vt *= FYS.finLandingBonus; hendelse = "fin"; }
+      else if (vt / v < 0.7) hendelse = "dump";
+    }
+    vt = Math.max(FYS.minFart, Math.min(FYS.maksFart, vt));
+    b.vx = vt * tx; b.vy = vt * ty; b.y = s; b.paa = true; b.luftTid = 0;
+    b.vx *= 1 - FYS.sky * dt; b.vy *= 1 - FYS.sky * dt;
+  } else if (b.y - s > 3) { b.paa = false; b.luftTid += dt; }
+  if (b.vx < FYS.minFart * 0.8) b.vx = FYS.minFart * 0.8;
+  return hendelse;
+}
+
+/* ===== BANE 2: RINGJAKTEN ===== */
+const RING = {
+  hoyde: 720,        // verdenshøyden (skaleres til skjermen)
+  g: 1500, flaks: 520, startFart: 320, maksFart: 560, fartOkning: 5,
+  avstand: 470,      // mellom ringene
+  ringR: 95,         // halv høyde på ringen
+  hjerter: 3, usaarbar: 1.6,
+};
+
+/* =====================================================================
+   LAGRING
+   ===================================================================== */
+function hentData() {
+  try { const d = JSON.parse(localStorage.getItem(LAGRING)); if (d && d.b1 && d.b2) return d; } catch (e) {}
+  return { b1: { rekord: 0, forsok: [] }, b2: { rekord: 0, forsok: [] } };
+}
+function lagreData() { try { localStorage.setItem(LAGRING, JSON.stringify(DATA)); } catch (e) {} }
+let DATA = hentData();
+const enhet = b => b === 1 ? "m" : "ringer";
+function medaljeHtml(b, verdi) {
+  return (b === 1 ? MAAL1 : MAAL2).map(g => `<div class="${verdi >= g.v ? "" : "av"}"><span class="m">${g.ikon}</span>${g.v} ${enhet(b)}</div>`).join("");
+}
+function listeHtml(b, nyIndex) {
+  const D = DATA["b" + b], M = b === 1 ? MAAL1 : MAAL2;
+  if (!D.forsok.length) return "";
+  const rader = D.forsok.slice(-8).map((f, i, arr) => {
+    const nr = D.forsok.length - arr.length + i + 1;
+    const ikon = M.filter(g => f.v >= g.v).map(g => g.ikon).pop() || "";
+    const rek = f.v === D.rekord ? " 🚩" : "";
+    const ekstra = b === 1 ? `⭐ ${f.s}` : `${f.s} s`;
+    return `<tr class="${nr - 1 === nyIndex ? "ny" : ""}"><td>Forsøk ${nr}</td><td>${f.v} ${enhet(b)} ${ikon}${rek}</td><td>${ekstra}</td></tr>`;
+  }).reverse().join("");
+  return `<tr><th colspan="3">Dine forsøk (🚩 = rekord)</th></tr>` + rader;
+}
+function visRekord() {
+  const D = bane ? DATA["b" + bane] : null;
+  document.getElementById("rekord").innerHTML = D && D.rekord ? `🚩 Rekord<br>${D.rekord} ${enhet(bane)}` : "";
+}
+
+/* =====================================================================
+   FELLES
+   ===================================================================== */
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+function storrelse() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; }
+addEventListener("resize", storrelse); storrelse();
+
+let tilstand = "meny";   // meny | spill | ferdig | slutt
+let bane = 0;            // 1 eller 2
+let hold = false, tidSpilt = 0, sluttTimer = 0, gnist = [];
+
+let AC = null;
+function pip(f, t = 0.12, type = "sine", vol = 0.15) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + t);
+    o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + t);
+  } catch (e) {}
+}
+let ropTimer = null;
+function rop(tekst) {
+  const el = document.getElementById("rop"); el.textContent = tekst; el.classList.add("vis");
+  clearTimeout(ropTimer); ropTimer = setTimeout(() => el.classList.remove("vis"), 1100);
+}
+function lagGnist(x, y, n, farge) {
+  for (let i = 0; i < n; i++) gnist.push({ x, y, vx: (Math.random() - 0.5) * 500, vy: (Math.random() - 0.2) * 450, liv: 0.5 + Math.random() * 0.5, farge });
+}
+
+/* ---- Kontroller ---- */
+function trykkNed() {
+  if (tilstand !== "spill") return;
+  hold = true;
+  if (bane === 2) flaks();
+}
+const taster = new Set(["Space", "ArrowDown", "ArrowUp", "KeyS", "KeyW"]);
+addEventListener("keydown", e => {
+  if (taster.has(e.code)) { e.preventDefault(); if (!e.repeat) trykkNed(); }
+});
+addEventListener("keyup", e => { if (taster.has(e.code)) hold = false; });
+cv.addEventListener("pointerdown", () => trykkNed());
+addEventListener("pointerup", () => hold = false);
+addEventListener("pointercancel", () => hold = false);
+addEventListener("blur", () => hold = false);
+// Xbox-kontroll: A (knapp 0) eller RT (knapp 7)
+let padForrige = false;
+function lesKontroll() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  let trykt = false;
+  for (const p of pads) if (p && ((p.buttons[0] && p.buttons[0].pressed) || (p.buttons[7] && p.buttons[7].value > 0.3))) trykt = true;
+  if (trykt && !padForrige) {
+    if (tilstand === "spill") trykkNed();
+    else if (tilstand === "slutt") start(bane);
+  }
+  if (!trykt && padForrige) hold = false;
+  padForrige = trykt;
+}
+document.getElementById("start1").onclick = () => start(1);
+document.getElementById("start2").onclick = () => start(2);
+document.getElementById("igjenKnapp").onclick = () => start(bane);
+document.getElementById("menyKnapp").onclick = () => visMeny();
+
+function visMeny() {
+  tilstand = "meny"; bane = 0;
+  document.getElementById("medaljer1").innerHTML = medaljeHtml(1, DATA.b1.rekord);
+  document.getElementById("medaljer2").innerHTML = medaljeHtml(2, DATA.b2.rekord);
+  document.getElementById("slutt").classList.add("skjult");
+  document.getElementById("meny").classList.remove("skjult");
+  visRekord();
+}
+
+function start(b) {
+  bane = b; tilstand = "spill"; hold = false; tidSpilt = 0; sluttTimer = 0; gnist = [];
+  document.getElementById("meny").classList.add("skjult");
+  document.getElementById("slutt").classList.add("skjult");
+  if (b === 1) start1(); else start2();
+  visRekord();
+}
+
+/* =====================================================================
+   BANE 1: SKYBØLGENE
+   ===================================================================== */
+let sky = lagSkyer(1), grr1 = null, tidIgjen = 0, stjerner = [], antStj = 0, passert = new Set(), kamera = { x: 0, s: 1 };
+function start1() {
+  sky = lagSkyer((Math.random() * 1e9) | 0);
+  grr1 = { x: 0, y: 0, vx: 400, vy: 0, paa: true, luftTid: 0, vinkel: 0 };
+  tidIgjen = FYS.rundeTid; antStj = 0; passert = new Set(); stjerner = [];
+  for (const [x, h] of sky.topper(600, 60000)) if (Math.random() < 0.55) stjerner.push({ x, y: h + 110 + Math.random() * 170, tatt: false });
+}
+const meter = () => Math.max(0, Math.floor(grr1.x / FYS.pxPerMeter));
+const kmt = () => Math.round(Math.hypot(grr1.vx, grr1.vy) * FYS.kmtPerFart);
+
+function oppdater1(dt) {
+  if (tilstand === "spill") {
+    tidIgjen -= dt;
+    if (tidIgjen <= 0) { tidIgjen = 0; tilstand = "ferdig"; sluttTimer = 0; hold = false; rop("Tiden er ute! ⏰"); }
+  }
+  const n = 4, h = dt / n;
+  for (let i = 0; i < n; i++) {
+    const hend = steg1(grr1, sky, tilstand === "spill" && hold, h);
+    if (hend === "fin") { rop("Fin landing! ✨"); pip(880, 0.15, "triangle"); lagGnist(grr1.x, grr1.y, 14, "#ffe27a"); }
+    else if (hend === "dump") { pip(160, 0.15, "sawtooth", 0.06); lagGnist(grr1.x, grr1.y, 18, "#ffffff"); }
+  }
+  if (tilstand === "ferdig") {
+    grr1.vx *= Math.pow(0.35, dt); grr1.vy = Math.min(grr1.vy, grr1.vx * sky.d(grr1.x) + 1);
+    sluttTimer += dt;
+    if (sluttTimer > 2) avslutt(meter(), antStj);
+  }
+  for (const s of stjerner) if (!s.tatt && Math.abs(s.x - grr1.x) < 70 && Math.abs(s.y - (grr1.y + 50)) < 90) {
+    s.tatt = true; antStj++; if (tilstand === "spill") tidIgjen = Math.min(FYS.rundeTid, tidIgjen + FYS.stjerneTid);
+    pip(1200 + antStj * 20, 0.12); lagGnist(s.x, s.y, 10, "#ffd34d");
+  }
+  const m = meter();
+  for (const g of MAAL1) if (m >= g.v && !passert.has(g.v)) { passert.add(g.v); rop(`${g.v} m! ${g.ikon}`); pip(660, .12); setTimeout(() => pip(990, .2), 120); }
+  if (DATA.b1.rekord && m === DATA.b1.rekord + 1 && !passert.has("rek")) { passert.add("rek"); rop("NY REKORD! 🚩"); pip(1320, .25, "triangle"); }
+  if (kmt() >= 1000 && !passert.has("1000")) { passert.add("1000"); rop("1000 km/t! 🔥"); pip(1500, .2, "triangle"); }
+  if (kmt() < 850) passert.delete("1000");
+}
+
+function tegnHimmel(forskyv) {
+  if (klar(IMG.himmel)) {
+    const bh = H, bw = bh * IMG.himmel.naturalWidth / IMG.himmel.naturalHeight;
+    const off = -((forskyv) % (bw * 2));
+    for (let x = off - bw * 2; x < W; x += bw * 2) {
+      ctx.drawImage(IMG.himmel, x, 0, bw, bh);
+      ctx.save(); ctx.translate(x + bw * 2, 0); ctx.scale(-1, 1); ctx.drawImage(IMG.himmel, 0, 0, bw, bh); ctx.restore();
+    }
+  } else { ctx.fillStyle = "#8fd3ff"; ctx.fillRect(0, 0, W, H); }
+}
+
+function tegn1() {
+  const bunn = -260;
+  const trengs = Math.max(620, grr1.y + 300 - bunn);
+  kamera.s += (H / trengs - kamera.s) * 0.08;
+  kamera.x = grr1.x - (W * 0.3) / kamera.s;
+  const S = kamera.s, sx = x => (x - kamera.x) * S, sy = y => H - (y - bunn) * S;
+  tegnHimmel(kamera.x * 0.06);
+  const kveld = 1 - tidIgjen / FYS.rundeTid;
+  if (kveld > 0.6) { ctx.fillStyle = `rgba(120,60,200,${0.3 * (kveld - 0.6) / 0.4})`; ctx.fillRect(0, 0, W, H); }
+
+  // Målflagg (svevende stjerneflagg)
+  for (const g of MAAL1) tegnFlagg(g.v * FYS.pxPerMeter, `${g.ikon} ${g.v} m`, "#ffd34d", sx, sy, S);
+  if (DATA.b1.rekord > 0) tegnFlagg(DATA.b1.rekord * FYS.pxPerMeter, "🚩 Rekord", "#ff7a59", sx, sy, S);
+
+  const t = performance.now() / 1000;
+  for (const st of stjerner) {
+    if (st.tatt) continue;
+    const x = sx(st.x); if (x < -80 || x > W + 80) continue;
+    const r = 34 * S * (1 + 0.08 * Math.sin(t * 5 + st.x));
+    if (klar(IMG.stjerne)) ctx.drawImage(IMG.stjerne, x - r, sy(st.y) - r, r * 2, r * 2);
+  }
+
+  // Grr på kosteskaftet
+  const malV = grr1.paa ? Math.atan(sky.d(grr1.x)) : Math.max(-0.9, Math.min(0.9, Math.atan2(grr1.vy, grr1.vx)));
+  grr1.vinkel += (malV - grr1.vinkel) * 0.25;
+  const fort = kmt() > 700 || (hold && tilstand === "spill");
+  const im = fort ? IMG.grrKostFort : IMG.grrKost;
+  if (klar(im)) {
+    const hh = 170 * S, ww = hh * im.naturalWidth / im.naturalHeight;
+    ctx.save(); ctx.translate(sx(grr1.x), sy(grr1.y)); ctx.rotate(-grr1.vinkel);
+    if (hold && tilstand === "spill") { ctx.shadowColor = "#5fe08a"; ctx.shadowBlur = 24; }
+    ctx.drawImage(im, -ww / 2, -hh * 0.92, ww, hh); ctx.restore();
+  }
+
+  // Skyene (bakken)
+  const steg = 6;
+  const grad = ctx.createLinearGradient(0, sy(200), 0, H);
+  grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.45, "#e6dcff"); grad.addColorStop(1, "#b9a2f0");
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W + steg; x += steg) ctx.lineTo(x, sy(sky.h(kamera.x + x / S) - 14));
+  ctx.lineTo(W + steg, H); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+  // puffete kant
+  const avst = 46, x0 = Math.floor(kamera.x / avst) * avst;
+  for (let wx = x0; wx < kamera.x + W / S + avst; wx += avst) {
+    const r = (20 + 10 * Math.sin(wx * 0.37)) * S;
+    ctx.beginPath(); ctx.arc(sx(wx), sy(sky.h(wx) - 14) + r * 0.55, r, 0, 7); ctx.fillStyle = "#fff"; ctx.fill();
+  }
+  ctx.strokeStyle = "rgba(140,110,210,.35)"; ctx.lineWidth = 3;
+  for (let i = 0; i < 12; i++) {
+    const wx = Math.floor(kamera.x / 300) * 300 + i * 300 + 120;
+    ctx.beginPath(); ctx.arc(sx(wx), sy(sky.h(wx) - 80 - (i % 3) * 50), 18 * S, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  }
+  tegnGnist(sx, sy, S);
+}
+function tegnFlagg(wx, tekst, farge, sx, sy, S) {
+  const x = sx(wx); if (x < -150 || x > W + 150) return;
+  const by = sy(sky.h(wx) - 6);
+  ctx.fillStyle = "#8a5cd6"; ctx.fillRect(x - 4 * S, by - 190 * S, 8 * S, 190 * S);
+  ctx.fillStyle = farge; ctx.beginPath(); ctx.moveTo(x + 4 * S, by - 190 * S); ctx.lineTo(x + 70 * S, by - 165 * S); ctx.lineTo(x + 4 * S, by - 140 * S); ctx.fill();
+  ctx.font = `800 ${Math.max(16, 28 * S)}px ${getComputedStyle(document.body).fontFamily}`;
+  ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.fillStyle = "#fff";
+  ctx.strokeText(tekst, x, by - 205 * S); ctx.fillText(tekst, x, by - 205 * S);
+}
+
+/* =====================================================================
+   BANE 2: RINGJAKTEN
+   ===================================================================== */
+let grr2 = null, ringer = [], hindre = [], fart2 = 0, poeng = 0, rekke = 0, hjerter = 0, usaarbar = 0, venter = true, nesteX = 0, ringNr = 0, verdenX = 0;
+function start2() {
+  grr2 = { x: 0, y: RING.hoyde * 0.45, vy: 0, vinkel: 0 };
+  ringer = []; hindre = []; fart2 = RING.startFart; poeng = 0; rekke = 0; hjerter = RING.hjerter; usaarbar = 0; venter = true;
+  nesteX = 700; ringNr = 0; verdenX = 0;
+  lagFram();
+  rop("Trykk for å fly! 🧹");
+}
+function lagFram() {
+  while (nesteX < grr2.x + 3000) {
+    const forrige = ringer.length ? ringer[ringer.length - 1].y : RING.hoyde * 0.45;
+    const sving = Math.min(260, 120 + ringNr * 8);
+    let y = forrige + (Math.random() * 2 - 1) * sving;
+    y = Math.max(150, Math.min(RING.hoyde - 150, y));
+    const fraBunn = y > RING.hoyde * 0.5 ? Math.random() < 0.8 : Math.random() < 0.2;   // stang fra bunnen eller kjetting fra toppen
+    ringer.push({ x: nesteX, y, fraBunn, tatt: false, bom: false });
+    // hindring mellom denne og neste ring (ikke helt i starten)
+    if (ringNr >= 2 && Math.random() < Math.min(0.75, 0.3 + ringNr * 0.03)) {
+      const hx = nesteX + RING.avstand / 2;
+      const hy = y < RING.hoyde / 2 ? y + 210 + Math.random() * 80 : y - 210 - Math.random() * 80;
+      const type = Math.random() < 0.5 ? "stormsky" : "flaggermus";
+      hindre.push({ x: hx, y0: Math.max(80, Math.min(RING.hoyde - 80, hy)), y: hy, type, fase: Math.random() * 6, truffet: false });
+    }
+    nesteX += RING.avstand - Math.min(90, ringNr * 3);
+    ringNr++;
+  }
+}
+function flaks() {
+  if (venter) { venter = false; }
+  grr2.vy = -RING.flaks; pip(520 + Math.random() * 80, 0.08, "triangle", 0.08);
+}
+function au() {
+  if (usaarbar > 0) return;
+  hjerter--; usaarbar = RING.usaarbar; rekke = 0; pip(140, 0.3, "sawtooth", 0.1);
+  lagGnist(grr2.x, grr2.y, 16, "#ff7a59");
+  if (hjerter <= 0) { tilstand = "ferdig"; sluttTimer = 0; rop("Au! 💫"); }
+  else rop("Au! ❤️ " + hjerter);
+}
+function oppdater2(dt) {
+  if (tilstand === "spill" && venter) {
+    grr2.y = RING.hoyde * 0.45 + Math.sin(tidSpilt * 3) * 14; grr2.x += fart2 * 0.35 * dt;
+    return;
+  }
+  if (tilstand === "spill") {
+    fart2 = Math.min(RING.maksFart, fart2 + RING.fartOkning * dt);
+    usaarbar = Math.max(0, usaarbar - dt);
+  }
+  grr2.vy += RING.g * dt; grr2.y += grr2.vy * dt;
+  grr2.x += (tilstand === "spill" ? fart2 : fart2 * 0.4) * dt;
+  grr2.vinkel += (Math.max(-0.5, Math.min(0.7, grr2.vy / 900)) - grr2.vinkel) * 0.2;
+  if (grr2.y < 50) { grr2.y = 50; grr2.vy = Math.max(0, grr2.vy); }
+  if (grr2.y > RING.hoyde - 60) {   // de myke skyene i bunnen spretter deg opp igjen
+    grr2.y = RING.hoyde - 60;
+    if (tilstand === "spill") { grr2.vy = -RING.flaks * 0.9; pip(300, 0.1, "sine", 0.08); }
+    else grr2.vy = 0;
+  }
+  if (tilstand === "ferdig") { sluttTimer += dt; if (sluttTimer > 1.8) avslutt(poeng, Math.round(tidSpilt)); return; }
+
+  lagFram();
+  for (const r of ringer) {
+    if (r.tatt || r.bom || grr2.x < r.x) continue;
+    if (Math.abs(grr2.y - r.y) < RING.ringR - 18) {
+      r.tatt = true; poeng++; rekke++;
+      pip(880 + Math.min(rekke, 10) * 60, 0.14, "triangle"); lagGnist(r.x, r.y, 16, "#ffd34d");
+      if (rekke % 5 === 0) rop(`${rekke} på rad! 🔥`);
+      for (const g of MAAL2) if (poeng === g.v) rop(`${g.v} ringer! ${g.ikon}`);
+      if (DATA.b2.rekord && poeng === DATA.b2.rekord + 1) rop("NY REKORD! 🚩");
+    } else { r.bom = true; rekke = 0; }
+    // treffer stanga eller kjettingen
+  }
+  for (const r of ringer) {
+    if (Math.abs(grr2.x - r.x) > 22) continue;
+    if (r.fraBunn && grr2.y > r.y + RING.ringR + 10) au();
+    if (!r.fraBunn && grr2.y < r.y - RING.ringR - 10) au();
+  }
+  const t = tidSpilt;
+  for (const o of hindre) {
+    if (o.type === "flaggermus") o.y = o.y0 + Math.sin(t * 2.2 + o.fase) * 70;
+    if (!o.truffet && Math.hypot(grr2.x - o.x, grr2.y - o.y) < (o.type === "stormsky" ? 70 : 52)) { o.truffet = true; au(); }
+  }
+  ringer = ringer.filter(r => r.x > grr2.x - 800);
+  hindre = hindre.filter(o => o.x > grr2.x - 800);
+}
+function tegn2() {
+  const S = H / RING.hoyde, kx = grr2.x - (W * 0.28) / S;
+  const sx = x => (x - kx) * S, sy = y => y * S;
+  tegnHimmel(kx * 0.08);
+  // ringene: bakre halvdel
+  const tegnRing = (r, del) => {
+    const x = sx(r.x), y = sy(r.y); if (x < -150 || x > W + 150) return;
+    const ry = RING.ringR * S, rx = ry * 0.32, lw = 12 * S;
+    if (del === "bak") {
+      // stang eller kjetting
+      ctx.strokeStyle = r.fraBunn ? "#b8862e" : "#9c8fb5"; ctx.lineWidth = 14 * S;
+      ctx.setLineDash(r.fraBunn ? [] : [16 * S, 8 * S]);
+      ctx.beginPath(); ctx.moveTo(x, r.fraBunn ? y + ry : y - ry); ctx.lineTo(x, r.fraBunn ? H : 0); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.lineWidth = lw; ctx.strokeStyle = r.tatt ? "#9cff9c" : "#ffcf33";
+    ctx.shadowColor = "#fff2a8"; ctx.shadowBlur = r.tatt ? 0 : 16;
+    ctx.beginPath();
+    if (del === "bak") ctx.ellipse(x, y, rx, ry, 0, Math.PI * 0.5, Math.PI * 1.5);
+    else ctx.ellipse(x, y, rx, ry, 0, -Math.PI * 0.5, Math.PI * 0.5);
+    ctx.stroke(); ctx.shadowBlur = 0;
+  };
+  for (const r of ringer) tegnRing(r, "bak");
+  for (const o of hindre) {
+    const im = IMG[o.type]; if (!klar(im)) continue;
+    const x = sx(o.x); if (x < -200 || x > W + 200) continue;
+    const hh = (o.type === "stormsky" ? 150 : 95) * S, ww = hh * im.naturalWidth / im.naturalHeight;
+    ctx.globalAlpha = o.truffet ? 0.4 : 1;
+    ctx.drawImage(im, x - ww / 2, sy(o.y) - hh / 2, ww, hh); ctx.globalAlpha = 1;
+  }
+  // Grr
+  const blink = usaarbar > 0 && Math.floor(usaarbar * 10) % 2 === 0;
+  const im = usaarbar > RING.usaarbar - 0.5 ? IMG.grrAu : (grr2.vy < -200 ? IMG.grrKostFort : IMG.grrKost);
+  if (klar(im) && !blink) {
+    const hh = 120 * S, ww = hh * im.naturalWidth / im.naturalHeight;
+    ctx.save(); ctx.translate(sx(grr2.x), sy(grr2.y)); ctx.rotate(grr2.vinkel);
+    ctx.drawImage(im, -ww * 0.5, -hh * 0.55, ww, hh); ctx.restore();
+  }
+  for (const r of ringer) tegnRing(r, "foran");
+  // myke skyer i bunnen
+  for (let i = -1; i < W / (70 * S) + 2; i++) {
+    const wx = Math.floor(kx / 70) * 70 + i * 70;
+    const r = (38 + 12 * Math.sin(wx * 0.29)) * S;
+    ctx.beginPath(); ctx.arc(sx(wx), H - 8 * S, r, 0, 7); ctx.fillStyle = "#ffffff"; ctx.fill();
+  }
+  tegnGnist(sx, y => y * S, S, true);
+}
+
+/* =====================================================================
+   SLUTT OG FELLES TEGNING
+   ===================================================================== */
+let sisteForsok = -1, nyRekord = false;
+function avslutt(verdi, ekstra) {
+  const D = DATA["b" + bane];
+  nyRekord = verdi > D.rekord; if (nyRekord) D.rekord = verdi;
+  D.forsok.push({ v: verdi, s: ekstra, t: Date.now() });
+  if (D.forsok.length > 200) D.forsok = D.forsok.slice(-200);
+  sisteForsok = D.forsok.length - 1; lagreData(); visRekord();
+  tilstand = "slutt";
+  const M = bane === 1 ? MAAL1 : MAAL2, neste = M.find(g => verdi < g.v);
+  document.getElementById("sluttTittel").textContent = nyRekord ? "Ny rekord! 🚩" : (bane === 1 ? "Tiden er ute! ⏰" : "Ferdig! 💫");
+  let tekst = bane === 1
+    ? `Grr fløy <b>${verdi} meter</b> på ${FYS.rundeTid} sekunder og tok <b>${ekstra}</b> ⭐.`
+    : `Grr fløy gjennom <b>${verdi} ringer</b> på ${ekstra} sekunder.`;
+  tekst += neste ? ` Klarer du ${neste.v} ${enhet(bane)}? ${neste.ikon}` : " Du er en ekte kosteskaft-mester! 🏆";
+  document.getElementById("sluttTekst").innerHTML = tekst;
+  document.getElementById("sluttMedaljer").innerHTML = medaljeHtml(bane, verdi);
+  document.getElementById("sluttListe").innerHTML = listeHtml(bane, sisteForsok);
+  document.getElementById("slutt").classList.remove("skjult");
+  setTimeout(() => document.getElementById("igjenKnapp").focus(), 50);
+}
+function tegnGnist(sx, sy, S, nedover) {
+  for (const p of gnist) {
+    ctx.fillStyle = p.farge; ctx.globalAlpha = Math.max(0, Math.min(1, p.liv * 2));
+    ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), 6 * S * Math.max(.3, p.liv), 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function oppdaterGnist(dt) {
+  // p.vy er fart oppover; bane 1 har y oppover, bane 2 har y nedover
+  for (const p of gnist) { p.vy -= 900 * dt; p.x += p.vx * dt; p.y += (bane === 1 ? p.vy : -p.vy) * dt; p.liv -= dt; }
+  gnist = gnist.filter(p => p.liv > 0);
+}
+
+/* ---- HUD ---- */
+const elMidt = document.getElementById("midt"), elHoyre = document.getElementById("hoyre"), elFart = document.getElementById("fart"), elHjelp = document.getElementById("hjelp");
+let sistHoyre = "";
+function settHoyre(html) { if (html !== sistHoyre) { sistHoyre = html; elHoyre.innerHTML = html; } }
+function hud() {
+  if (bane === 1 && grr1) {
+    const vist = tilstand === "slutt" ? DATA.b1.forsok[sisteForsok].v : meter();
+    elMidt.innerHTML = `${vist} <small>m</small>`;
+    settHoyre(`<div id="tidRad">⏰<div id="tidBar"><div id="tidFyll"></div></div></div><div><img src="bilder/stjerne.png" alt=""> <span id="stjTall"></span></div>`);
+    document.getElementById("tidFyll").style.width = (100 * tidIgjen / FYS.rundeTid) + "%";
+    document.getElementById("stjTall").textContent = antStj;
+    const k = kmt(); elFart.classList.remove("av"); elFart.textContent = `🧹 ${k} km/t`; elFart.classList.toggle("rask", k >= 1000);
+    if (tilstand === "spill") {
+      const d = grr1.paa ? sky.d(grr1.x) : grr1.vy / Math.max(1, grr1.vx);
+      if (d < -0.05 || !grr1.paa && d <= 0.05) { elHjelp.className = "hud ned"; elHjelp.textContent = "⬇️ HOLD"; }
+      else if (d > 0.05) { elHjelp.className = "hud opp"; elHjelp.textContent = "⬆️ SLIPP"; }
+      else { elHjelp.className = "hud"; elHjelp.textContent = "…"; }
+    } else elHjelp.className = "hud borte";
+  } else if (bane === 2 && grr2) {
+    elMidt.innerHTML = `${poeng} <small>💫</small>`;
+    let hj = ""; for (let i = 0; i < RING.hjerter; i++) hj += `<img src="bilder/hjerte.png" alt="" style="opacity:${i < hjerter ? 1 : .2}">`;
+    settHoyre(`<div>${hj}</div>`);
+    elFart.classList.add("av"); elHjelp.className = "hud borte";
+  } else { elMidt.innerHTML = ""; settHoyre(""); elFart.classList.add("av"); elHjelp.className = "hud borte"; }
+}
+
+/* ---- Menybakgrunn ---- */
+let menyX = 0;
+function tegnMeny(dt) {
+  menyX += 60 * dt; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); tegnHimmel(menyX);
+  const im = IMG.grrKostFort;
+  if (klar(im)) { const hh = Math.min(200, H * 0.3), ww = hh * im.naturalWidth / im.naturalHeight;
+    ctx.drawImage(im, W * 0.1 + Math.sin(menyX / 40) * 30, H * 0.6 + Math.sin(menyX / 25) * 20, ww, hh); }
+}
+
+let forrige = performance.now();
+function loop(n) {
+  const dt = Math.min(0.05, (n - forrige) / 1000); forrige = n;
+  lesKontroll();
+  if (tilstand === "meny") tegnMeny(dt);
+  else {
+    if (tilstand === "spill" || tilstand === "ferdig") { tidSpilt += dt; if (bane === 1) oppdater1(dt); else oppdater2(dt); }
+    oppdaterGnist(dt);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (bane === 1) tegn1(); else tegn2();
+  }
+  hud();
+  requestAnimationFrame(loop);
+}
+visMeny();
+requestAnimationFrame(loop);
+</script>
+</body></html>

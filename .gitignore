@@ -1,0 +1,6 @@
+*.parquet
+*.npz
+__pycache__/
+node_modules/
+*alt-i-ett.html
+.DS_Store

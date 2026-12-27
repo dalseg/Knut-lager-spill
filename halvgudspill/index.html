@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="no"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Halvguden Kai</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../felles/ikoner/ikon-192.png">
+<link rel="apple-touch-icon" href="../felles/ikoner/ikon-180.png">
+<script src="../felles/app.js" data-retning="landscape"></script>
+<link rel="stylesheet" href="../felles/skrift.css">
+<style>
+/* Halvgudspillet: filmer (🎬) og spill (🎮) etter hverandre, laget av Knut. */
+:root{
+  --hav:#0b3d66; --panel:#12507e; --lys:#fff7e6; --gull:#ffd34d; --gronn:#5fe08a; --rod:#ff7a59;
+  --font:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --bar:clamp(40px,11vh,100px);
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--hav);color:var(--lys);font-family:var(--font);
+  touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;z-index:4;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+.skjult{display:none !important}
+
+/* --- Film: svarte striper oppe og nede, tekst nederst --- */
+#filmTopp,#filmBunn{position:fixed;left:0;right:0;z-index:5;background:#000;display:flex;align-items:center;box-sizing:border-box;
+  padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px))}
+#filmTopp{top:0;height:var(--bar);justify-content:space-between}
+#filmBunn{bottom:0;height:calc(var(--bar) * 1.25);justify-content:center;text-align:center;
+  font-size:clamp(15px,min(3.3vw,4.8vh),30px);font-weight:600;line-height:1.15;text-wrap:balance}
+#filmMerke{font-size:clamp(18px,3vw,26px);font-weight:800;color:var(--gull);letter-spacing:.04em;margin-left:64px}
+#hoppOver{font-family:var(--font);font-size:clamp(15px,2.4vw,20px);font-weight:600;color:var(--lys);background:rgba(255,255,255,.12);
+  border:2px solid rgba(255,255,255,.5);border-radius:20px;padding:2px 14px;cursor:pointer}
+
+/* --- Spill-merke --- */
+#spillMerke{top:calc(8px + env(safe-area-inset-top,0px));left:max(70px,calc(env(safe-area-inset-left,0px) + 70px));font-size:20px;font-weight:800;
+  background:var(--gronn);color:#0d3b1f;text-shadow:none;border-radius:16px;padding:0 12px;opacity:.92}
+
+/* --- Pause-knapp (må holdes inne) --- */
+#pause{position:fixed;z-index:8;top:calc(6px + env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));
+  width:50px;height:50px;border-radius:50%;border:3px solid rgba(255,255,255,.7);background:rgba(0,0,0,.3);color:#fff;
+  font-size:22px;display:flex;align-items:center;justify-content:center;touch-action:none;overflow:hidden}
+#pauseFyll{position:absolute;left:0;bottom:0;width:100%;height:0;background:rgba(255,211,77,.7)}
+#pause span{position:relative}
+
+/* --- Seiling --- */
+#meter{top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:clamp(34px,6vw,54px);font-weight:800;line-height:1}
+#meter small{font-size:.5em}
+#rekord{top:calc(62px + env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));font-size:19px;font-weight:600;line-height:1.15}
+#tid{top:calc(10px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:8px;font-size:26px}
+#tidBar{width:min(160px,26vw);height:16px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden;border:2px solid rgba(255,255,255,.6)}
+#tidFyll{height:100%;width:100%;background:linear-gradient(90deg,#ff9a3d,#ffe066);border-radius:8px}
+#stjerner{top:calc(44px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:4px;font-size:24px;font-weight:800}
+#stjerner img{width:30px}
+#hjelp{bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:clamp(26px,5vw,40px);font-weight:800;
+  padding:2px 26px;border-radius:30px;border:4px solid var(--lys);background:rgba(0,0,0,.25);transition:background .15s,opacity .3s;white-space:nowrap}
+#hjelp.ned{background:var(--gronn);color:#0d3b1f;text-shadow:none}
+#hjelp.opp{background:var(--rod);color:#4a1200;text-shadow:none}
+#rop{z-index:6;top:24%;left:50%;transform:translate(-50%,-50%) scale(1);font-size:clamp(30px,6vw,52px);font-weight:800;color:var(--gull);
+  opacity:0;transition:opacity .25s,transform .25s;white-space:nowrap}
+#rop.vis{opacity:1;transform:translate(-50%,-50%) scale(1.12)}
+
+/* --- Stor aksjonsknapp (snurr, kast, fly, blås) --- */
+#aksjon{position:fixed;z-index:6;right:calc(22px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));
+  width:clamp(110px,18vw,150px);height:clamp(110px,18vw,150px);border-radius:50%;border:5px solid var(--lys);
+  background:conic-gradient(var(--gull) calc(var(--p,0) * 1turn), rgba(18,80,126,.85) 0);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--font);color:var(--lys);
+  box-shadow:0 6px 0 rgba(0,0,0,.35);touch-action:none;cursor:pointer;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+#aksjon .ikon{font-size:clamp(40px,7vw,56px);line-height:1}
+#aksjon .navn{font-size:clamp(18px,3vw,24px);font-weight:800;line-height:1}
+#aksjon.trykk{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+#aksjon.blink{animation:blink 1s infinite}
+@keyframes blink{50%{box-shadow:0 0 0 12px rgba(255,211,77,.45),0 6px 0 rgba(0,0,0,.35)}}
+
+/* --- Kort (meny, spill-start, ferdig) --- */
+.overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(6,30,56,.72);
+  padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));box-sizing:border-box}
+.kort{background:var(--panel);border:4px solid var(--lys);border-radius:26px;padding:16px 22px;max-width:720px;width:100%;
+  max-height:100%;overflow:auto;box-sizing:border-box;text-align:center;overscroll-behavior:contain;touch-action:pan-y}
+.kort .merke{display:inline-block;font-size:18px;font-weight:800;border-radius:14px;padding:0 12px;margin-bottom:4px}
+.kort .merke.spill{background:var(--gronn);color:#0d3b1f}
+.kort .merke.film{background:var(--gull);color:#3a2300}
+.kort h1{font-size:clamp(28px,5.6vw,46px);margin:0;line-height:1.05;font-weight:800;text-wrap:balance}
+.kort p{font-size:clamp(16px,3.2vw,22px);margin:8px 0;line-height:1.3}
+.kort .figurer{display:flex;justify-content:center;align-items:flex-end;gap:8px}
+.kort .figurer img{height:min(120px,20vh)}
+.knapper{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.stor{font-family:var(--font);font-weight:800;font-size:clamp(22px,4vw,30px);padding:4px 34px;border-radius:40px;border:4px solid var(--lys);
+  background:var(--gull);color:#3a2300;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.stor.lett{background:rgba(255,255,255,.15);color:var(--lys)}
+.stor:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.stor:focus-visible{outline:3px solid #9be7ff;outline-offset:3px}
+.medaljer{display:flex;justify-content:center;gap:14px;margin:4px 0;font-size:clamp(16px,3vw,19px)}
+.medaljer div{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.medaljer span.m{font-size:clamp(34px,6.5vw,50px)}
+.medaljer div.av{opacity:.3;filter:grayscale(1)}
+.liste{margin:8px auto 0;border-collapse:collapse;font-size:clamp(15px,3vw,18px)}
+.liste td,.liste th{padding:1px 10px;text-align:left}
+.liste th{font-weight:600;opacity:.8}
+.liste tr.ny td{color:var(--gull);font-weight:800}
+.kapitler{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.kapitler button{font-family:var(--font);font-size:18px;font-weight:600;color:var(--lys);background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.6);
+  border-radius:16px;padding:6px;cursor:pointer;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:2px}
+.kapitler button img{height:60px}
+.kapitler button:disabled{opacity:.35;cursor:default}
+.kapitler button .t{font-size:14px;opacity:.85}
+.tast{opacity:.75;font-size:15px !important}
+.valg{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;font-size:19px;margin-top:10px}
+.valg label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.valg input{width:24px;height:24px;accent-color:var(--gull)}
+#rett{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;text-align:center;background:var(--hav);font-size:24px;padding:24px}
+@media (orientation:portrait) and (max-width:700px){#rett{display:flex}}
+@media (max-height:520px){
+  .kort{padding:10px 16px}.kort p{margin:4px 0;font-size:16px}.kort .figurer img{height:64px}
+  .medaljer span.m{font-size:30px}.stor{font-size:22px;padding:2px 28px}.kapitler button img{height:40px}
+}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+
+<div id="filmTopp" class="skjult"><span id="filmMerke">🎬 FILM</span><button id="hoppOver">Hopp over ⏭</button></div>
+<div id="filmBunn" class="skjult"><span id="tekst"></span></div>
+<div class="hud skjult" id="spillMerke">🎮 DU SPILLER</div>
+
+<div id="seilHud" class="skjult">
+  <div class="hud" id="rekord"></div>
+  <div class="hud" id="meter">0 <small>m</small></div>
+  <div class="hud" id="tid">☀️<div id="tidBar"><div id="tidFyll"></div></div></div>
+  <div class="hud" id="stjerner"><img src="bilder/stjerne.png" alt=""><span id="stjTall">0</span></div>
+  <div class="hud" id="hjelp">HOLD</div>
+</div>
+<div class="hud" id="rop"></div>
+<div id="aksjon" class="skjult"><span class="ikon">🌀</span><span class="navn">SNURR</span></div>
+<div id="pause" title="Hold inne for meny"><div id="pauseFyll"></div><span>⏸</span></div>
+
+<div class="overlay" id="kortLag"><div class="kort" id="kort"></div></div>
+<div id="rett">Snu skjermen på siden 🔄</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   INNSTILLINGER
+   ===================================================================== */
+const NAVN = "Kai";   // heltens navn. Bytt her hvis Knut vil ha et annet navn.
+const BILDER = {
+  halvgud:"bilder/halvgud.png", halvgudHopp:"bilder/halvgudHopp.png", halvgudKast:"bilder/halvgudKast.png", halvgudSnurr:"bilder/halvgudSnurr.png",
+  orn:"bilder/orn.png", ornOpp:"bilder/ornOpp.png", tatovering:"bilder/tatovering.png", krok:"bilder/krok.png",
+  bestemor:"bilder/bestemor.png", weiwei:"bilder/weiwei.png", stromfisk:"bilder/stromfisk.png", virvelvind:"bilder/virvelvind.png",
+  baat:"bilder/baat.png", baatOdelagt:"bilder/baatOdelagt.png", skjell:"bilder/kjempeskjell.png", skaal:"bilder/skaal.png",
+  skjellhorn:"bilder/skjellhorn.png", lyn:"bilder/lyn.png", jente:"bilder/jente.png", fisker:"bilder/fisker.png",
+  bestefar:"bilder/bestefar.png", gutt:"bilder/gutt.png", mamma:"bilder/mamma.png", danser:"bilder/danser.png",
+  hjerte:"bilder/hjerte.png", stjerne:"bilder/stjerne.png", totem:"bilder/totem.png",
+  bgRike:"bilder/bakgrunn-gudenes-rike.jpg", bgHav:"bilder/bakgrunn-hav.jpg", bgSkjell:"bilder/bakgrunn-inni-skjellet.jpg",
+  bgHevet:"bilder/bakgrunn-oya-hevet.jpg", bgUnder:"bilder/bakgrunn-oya-under-vann.jpg", bgStorm:"bilder/bakgrunn-storm.jpg",
+  bgStrand:"bilder/bakgrunn-strand.jpg",
+};
+const IMG = {};
+for (const k in BILDER) { IMG[k] = new Image(); IMG[k].src = BILDER[k]; }
+const klar = im => im && im.complete && im.naturalWidth > 0;
+const LAGRING = "halvgud-spill-v1";
+
+/* =====================================================================
+   HJELPERE
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const lerp = (a, b, k) => a + (b - a) * k;
+const klemme = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const myk = k => { k = klemme(k); return k * k * (3 - 2 * k); };
+const sprett = k => { k = klemme(k); const c = 1.70158 + 1; return 1 + c * Math.pow(k - 1, 3) + 1.70158 * Math.pow(k - 1, 2); };
+
+const cv = $("c"), ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+const SC = { s: 1, ox: 0, oy: 0, x0: 0, y0: 0, x1: 1600, y1: 900 };   // scenen er 1600 x 900
+let rist = 0;
+function storrelse() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  oppsett(false);
+}
+// I filmer passer scenen mellom de svarte stripene, ellers fyller den hele skjermen
+let filmOppsett = null;
+function oppsett(film) {
+  SC.s = Math.max(W / 1600, H / 900);
+  SC.ox = (W - 1600 * SC.s) / 2; SC.oy = (H - 900 * SC.s) / 2;
+  if (film) {   // løft scenen så føttene (y≈860) ligger rett over tekststripen
+    const bunn = $("filmBunn").offsetHeight;
+    SC.oy = klemme(H - bunn - 860 * SC.s, H - 900 * SC.s, 0);
+  }
+  SC.x0 = -SC.ox / SC.s; SC.y0 = -SC.oy / SC.s; SC.x1 = SC.x0 + W / SC.s; SC.y1 = SC.y0 + H / SC.s;
+}
+addEventListener("resize", storrelse); storrelse();
+function scene() {   // tegn i 1600x900-koordinater
+  const rx = rist ? (Math.random() - 0.5) * rist : 0, ry = rist ? (Math.random() - 0.5) * rist : 0;
+  ctx.setTransform(DPR * SC.s, 0, 0, DPR * SC.s, DPR * (SC.ox + rx), DPR * (SC.oy + ry));
+}
+function skjerm() { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+function tilScene(cx, cy) { return { x: (cx - SC.ox) / SC.s, y: (cy - SC.oy) / SC.s }; }
+
+function bg(key, a = 1) {
+  if (!klar(IMG[key])) { ctx.fillStyle = "#7cc7ef"; ctx.fillRect(SC.x0, SC.y0, SC.x1 - SC.x0, SC.y1 - SC.y0); return; }
+  ctx.globalAlpha = a; ctx.drawImage(IMG[key], -2, -2, 1604, 904); ctx.globalAlpha = 1;
+}
+function bgRull(key, off) {   // bakgrunn som ruller sidelengs, speilet for å unngå skjøter
+  if (!klar(IMG[key])) return bg(key);
+  const bw = 1600; let x = -(((off % (bw * 2)) + bw * 2) % (bw * 2));
+  for (; x < SC.x1 + 10; x += bw * 2) {
+    ctx.drawImage(IMG[key], x, 0, bw + 1, 900);
+    ctx.save(); ctx.translate(x + bw * 2, 0); ctx.scale(-1, 1); ctx.drawImage(IMG[key], 0, 0, bw + 1, 900); ctx.restore();
+  }
+}
+// Tegn en figur: x = midten, y = bunnen (ay=1) eller midten (ay=.5), h = høyde
+function spr(key, x, y, h, o = {}) {
+  const im = IMG[key]; if (!klar(im)) return;
+  const w = h * im.naturalWidth / im.naturalHeight, ay = o.ay ?? 1, ax = o.ax ?? 0.5;
+  ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot);
+  if (o.flip) ctx.scale(-1, 1);
+  if (o.sx || o.sy) ctx.scale(o.sx || 1, o.sy || 1);
+  ctx.globalAlpha = o.a ?? 1;
+  if (o.glod) { ctx.shadowColor = o.glod; ctx.shadowBlur = 30; }
+  ctx.drawImage(im, -w * ax, -h * ay, w, h);
+  ctx.restore();
+}
+function fyll(farge, a) { if (a <= 0) return; skjerm(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = farge; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; scene(); }
+function glitter(x, y, r, t, n = 8, farge = "#fff6b0") {
+  ctx.fillStyle = farge;
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.39 + t * 0.7, rr = r * (0.4 + 0.6 * ((i * 0.37 + t * 0.3) % 1));
+    const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.8, s = 5 + 5 * Math.abs(Math.sin(t * 4 + i));
+    ctx.beginPath(); ctx.moveTo(px, py - s); ctx.lineTo(px + s * .3, py - s * .3); ctx.lineTo(px + s, py); ctx.lineTo(px + s * .3, py + s * .3);
+    ctx.lineTo(px, py + s); ctx.lineTo(px - s * .3, py + s * .3); ctx.lineTo(px - s, py); ctx.lineTo(px - s * .3, py - s * .3); ctx.fill();
+  }
+}
+function tekstStor(t, x, y, str, farge = "#ffd34d") {
+  ctx.font = `800 ${str}px ${getComputedStyle(document.body).fontFamily}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineWidth = str / 7; ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.strokeText(t, x, y); ctx.fillStyle = farge; ctx.fillText(t, x, y);
+}
+function vannRing(x, y, t, r = 90) {
+  ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 4;
+  for (let i = 0; i < 3; i++) { const k = (t * 0.6 + i / 3) % 1; ctx.globalAlpha = 1 - k;
+    ctx.beginPath(); ctx.ellipse(x, y, r * (0.5 + k), r * 0.18 * (0.5 + k), 0, 0, 7); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+// Båt med Kai i (sett fra siden, ser mot høyre)
+function baatMedKai(x, y, h, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(o.rot || 0); ctx.scale(o.sk || 1, o.sk || 1); ctx.globalAlpha = o.a ?? 1;
+  const key = o.odelagt ? "baatOdelagt" : "baat";
+  if (klar(IMG[key])) { const im = IMG[key], w = h * im.naturalWidth / im.naturalHeight;
+    ctx.save(); ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h * 0.86, w, h); ctx.restore(); }
+  if (o.kai !== false && klar(IMG.halvgud)) { const hh = h * 0.53, im = IMG.halvgud, w = hh * im.naturalWidth / im.naturalHeight;
+    ctx.drawImage(im, -h * 0.36, -h * 0.22 - hh, w, hh); }
+  ctx.restore();
+}
+
+/* =====================================================================
+   LYD OG OPPLESING
+   ===================================================================== */
+let AC = null;
+const INN = { lyd: true, les: true };
+function ac() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {} return AC; }
+function pip(f, t = 0.12, type = "sine", vol = 0.15, slutt) {
+  if (!INN.lyd || !ac()) return;
+  try { const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f; if (slutt) o.frequency.exponentialRampToValueAtTime(slutt, AC.currentTime + t);
+    g.gain.value = vol; g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + t);
+    o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + t); } catch (e) {}
+}
+function bråk(t = 1, vol = 0.4, freq = 400) {   // torden, plask, dunk
+  if (!INN.lyd || !ac()) return;
+  try { const n = AC.sampleRate * t, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+    f.type = "lowpass"; f.frequency.value = freq; g.gain.value = vol; s.buffer = buf;
+    s.connect(f).connect(g).connect(AC.destination); s.start(); } catch (e) {}
+}
+function jingle() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => pip(f, 0.2, "triangle", 0.14), i * 120)); }
+// Hornlyd som varer mens man holder
+let horn = null;
+function hornPå() {
+  if (horn || !INN.lyd || !ac()) return;
+  try { const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter(), lfo = AC.createOscillator(), lg = AC.createGain();
+    o.type = "sawtooth"; o.frequency.value = 147; o2.type = "triangle"; o2.frequency.value = 294; f.type = "lowpass"; f.frequency.value = 900;
+    lfo.frequency.value = 5; lg.gain.value = 4; lfo.connect(lg).connect(o.frequency);
+    g.gain.value = 0.0001; g.gain.exponentialRampToValueAtTime(0.12, AC.currentTime + 0.15);
+    o.connect(f); o2.connect(f); f.connect(g).connect(AC.destination); o.start(); o2.start(); lfo.start();
+    horn = { o, o2, lfo, g }; } catch (e) {}
+}
+function hornAv() {
+  if (!horn) return; const h = horn; horn = null;
+  try { h.g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + 0.2); [h.o, h.o2, h.lfo].forEach(x => x.stop(AC.currentTime + 0.25)); } catch (e) {}
+}
+
+let stemme = null;
+function velgStemme() {
+  try { const v = speechSynthesis.getVoices();
+    stemme = v.find(x => /^nb/i.test(x.lang)) || v.find(x => /^(no|nn)/i.test(x.lang)) || v.find(x => /norsk|norw/i.test(x.name)) || null; } catch (e) {}
+}
+if (window.speechSynthesis) { velgStemme(); speechSynthesis.onvoiceschanged = velgStemme; }
+let siNr = 0;
+// Les opp tekst (bare hvis det finnes en norsk stemme). ferdig() kalles når den er lest.
+function si(tekst, ferdig) {
+  const nr = ++siNr;
+  const ren = String(tekst).replace(/<[^>]+>/g, "").replace(/[«»"]/g, "").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, "").trim();
+  if (!INN.les || !stemme || !window.speechSynthesis || !ren) { if (ferdig) setTimeout(() => nr === siNr && ferdig(), 200); return; }
+  try { speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(ren); u.voice = stemme; u.lang = stemme.lang; u.rate = 0.95; u.pitch = 1.05;
+    let gjort = false; const fe = () => { if (!gjort && nr === siNr) { gjort = true; ferdig && ferdig(); } };
+    u.onend = fe; u.onerror = fe; setTimeout(fe, 1500 + ren.length * 110);
+    speechSynthesis.speak(u);
+  } catch (e) { ferdig && ferdig(); }
+}
+function stille() { siNr++; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+
+let ropTimer = null;
+function rop(tekst, ms = 1200) {
+  const el = $("rop"); el.textContent = tekst; el.classList.add("vis");
+  clearTimeout(ropTimer); ropTimer = setTimeout(() => el.classList.remove("vis"), ms);
+}
+
+/* =====================================================================
+   LAGRING
+   ===================================================================== */
+function hentData() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(LAGRING)); } catch (e) {}
+  if (!d || typeof d !== "object") d = {};
+  d.lengst = d.lengst || 0;
+  if (!d.seil || !Array.isArray(d.seil.forsok)) {
+    d.seil = { rekord: 0, forsok: [] };
+    try { const gml = JSON.parse(localStorage.getItem("halvgud-seiling-v1")); if (gml && Array.isArray(gml.forsok)) d.seil = gml; } catch (e) {}
+  }
+  if (typeof d.lyd === "boolean") INN.lyd = d.lyd;
+  if (typeof d.les === "boolean") INN.les = d.les;
+  return d;
+}
+let DATA = hentData();
+function lagre() { DATA.lyd = INN.lyd; DATA.les = INN.les; try { localStorage.setItem(LAGRING, JSON.stringify(DATA)); } catch (e) {} }
+
+/* =====================================================================
+   FULLSKJERM OG SPERRE MOT Å GÅ UT VED ET UHELL
+   ===================================================================== */
+function erFullskjerm() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function fullskjerm() {
+  if (erFullskjerm()) return;
+  const el = document.documentElement;
+  try {
+    const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: "hide" }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen();
+    if (p && p.then) p.then(() => { try { screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} }).catch(() => {});
+  } catch (e) {}
+}
+// Tilbake-sveip / tilbake-knapp: bli i spillet og åpne menyen i stedet
+// (felles/app.js tar seg av dette for alle spillene)
+// Ingen sveip, zoom eller dra
+document.addEventListener("touchmove", e => { if (!e.target.closest(".kort")) e.preventDefault(); }, { passive: false });
+document.addEventListener("gesturestart", e => e.preventDefault());
+document.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("dblclick", e => e.preventDefault());
+
+/* =====================================================================
+   KORT (meny og beskjeder)
+   ===================================================================== */
+function visKort(html, knapper = [], lesTekst) {
+  $("kort").innerHTML = html + `<div class="knapper"></div>`;
+  const rad = $("kort").querySelector(".knapper");
+  knapper.forEach((k, i) => {
+    const b = document.createElement("button"); b.className = "stor" + (k.lett ? " lett" : ""); b.innerHTML = k.tekst;
+    b.onclick = () => { ac(); fullskjerm(); k.fn(); };
+    rad.appendChild(b); if (i === 0) setTimeout(() => b.focus({ preventScroll: true }), 60);
+  });
+  $("kortLag").classList.remove("skjult");
+  if (lesTekst) si(lesTekst);
+}
+function skjulKort() { $("kortLag").classList.add("skjult"); }
+const kortApent = () => !$("kortLag").classList.contains("skjult");
+
+/* =====================================================================
+   FILM-MOTOR
+   Hver film er en liste med klipp: { tekst, tid, tegn(t) }.
+   Trykk på skjermen = neste klipp.
+   ===================================================================== */
+function lagFilm(klipp) {
+  let i = 0, t = 0, lest = false, ferdigCb;
+  function startKlipp() {
+    t = 0; lest = false; const k = klipp[i]; k.gjort = {};
+    $("tekst").innerHTML = k.tekst;
+    si(k.tekst, () => { lest = true; });
+  }
+  return {
+    film: true,
+    start(cb) { ferdigCb = cb; i = 0; startKlipp(); },
+    oppdater(dt) {
+      t += dt; const k = klipp[i];
+      if (t >= k.tid && (lest || t > k.tid + 8)) this.neste();
+    },
+    tegn() { oppsett(true); scene(); klipp[i].tegn(t, klipp[i]); },
+    ned() { if (t > 0.5) this.neste(); },
+    neste() { i++; if (i >= klipp.length) { stille(); ferdigCb && ferdigCb(); ferdigCb = null; i = klipp.length - 1; } else startKlipp(); },
+    hoppOver() { stille(); i = klipp.length - 1; ferdigCb && ferdigCb(); ferdigCb = null; },
+  };
+}
+// Kjør noe én gang i et klipp
+const en = (k, navn, fn) => { if (!k.gjort[navn]) { k.gjort[navn] = 1; fn(); } };
+const bob = (t, f = 2, a = 8) => Math.sin(t * f) * a;
+const gå = t => -Math.abs(Math.sin(t * 9)) * 12;   // gange-hopp
+
+/* ------------------------- FILMENE ------------------------- */
+const FILM = {};
+
+FILM.skaal = () => lagFilm([
+  { tekst: `For lenge siden, på en øy på Hawaii, bodde en gutt som het ${NAVN}.`, tid: 4,
+    tegn(t) { bg("bgStrand"); const x = lerp(250, 760, myk(t / 3.5));
+      spr("skaal", 1000, 790, 120); spr("halvgud", x, 800 + (t < 3.5 ? gå(t) : 0), 310); } },
+  { tekst: `${NAVN} drikker fra forfedrenes skål.`, tid: 4.5,
+    tegn(t) { bg("bgStrand"); const k = myk((t - 0.3) / 1.2), k2 = myk((t - 3.2) / 0.8);
+      spr("halvgud", 800, 800, 310);
+      const bx = lerp(1000, 880, k - k2 * 0), by = lerp(790, 560, k) + lerp(0, 230, k2);
+      spr("skaal", lerp(bx, 1000, k2), by, 110, { rot: k * 0.5 * (1 - k2) }); glitter(lerp(bx, 1000, k2), by - 60, 70, t); } },
+  { tekst: "Men... ingenting skjer.", tid: 3,
+    tegn(t) { bg("bgStrand"); spr("skaal", 1000, 790, 120);
+      spr("halvgud", 800, 800, 310, { rot: Math.sin(t * 3) * 0.06 }); tekstStor("?", 830, 440 + bob(t, 4, 6), 90, "#fff"); } },
+  { tekst: "Plutselig: KRASJ! Et lyn slår ned!", tid: 3,
+    tegn(t, k) { bg("bgStrand"); spr("skaal", 1000, 790, 120); fyll("#140a30", Math.min(0.6, t));
+      spr("halvgud", 800, 800, 310, { rot: t > 0.9 ? Math.sin(t * 30) * 0.08 : 0 });
+      if (t > 0.9 && t < 1.4) { spr("lyn", 830, 760, 820, { glod: "#fff" }); }
+      if (t > 0.9) en(k, "bom", () => { bråk(2.2, 0.7, 500); rist = 40; setTimeout(() => rist = 0, 600); });
+      if (t > 0.9) fyll("#fff", 1 - (t - 0.9) * 1.5); } },
+  { tekst: "...og så blir alt til en drøm.", tid: 3.5,
+    tegn(t) { bg("bgStrand"); spr("halvgud", 800, 800, 310, { rot: t * 0.3, a: 1 - t / 3 });
+      ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 10;
+      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(800, 600, (i * 120 + t * 160) % 700, t + i, t + i + 4); ctx.stroke(); }
+      fyll("#fff", t / 3.2); } },
+]);
+
+FILM.weiwei = () => lagFilm([
+  { tekst: `${NAVN} våkner i gudenes rike, høyt oppe i skyene.`, tid: 4,
+    tegn(t) { bg("bgRike"); spr("halvgud", 560, 760 + bob(t), 300); fyll("#fff", 1 - t / 1.5); } },
+  { tekst: "Der kommer guden Wei-Wei!", tid: 3,
+    tegn(t) { bg("bgRike"); spr("halvgud", 560, 760 + bob(t), 300);
+      spr("weiwei", 1080, lerp(-50, 600, myk(t / 2)) + bob(t, 1.5, 12), 400); glitter(1080, 420, 200, t, 10); } },
+  { tekst: `Wei-Wei: «Hei, ${NAVN}! Du er en halvgud! Se på de magiske tatoveringene dine!»`, tid: 4,
+    tegn(t) { bg("bgRike"); spr("halvgud", 560, 760 + bob(t), 300, { glod: "#7fd8ff" }); glitter(560, 600, 140, t, 12, "#bff0ff");
+      spr("weiwei", 1080, 600 + bob(t, 1.5, 12), 400, { sy: 1 + Math.sin(t * 8) * 0.02 }); } },
+  { tekst: "En av tatoveringene er levende! «Hei! Jeg er tatoveringen din. Jeg blir med deg!»", tid: 4,
+    tegn(t) { bg("bgRike"); spr("halvgud", 560, 760 + bob(t), 300); spr("weiwei", 1080, 600 + bob(t, 1.5, 12), 400);
+      const k = sprett(t / 0.8); spr("tatovering", lerp(560, 330, myk(t / 0.8)), lerp(620, 700, myk(t / 0.8)) + bob(t, 4, 10), 200 * k, { rot: Math.sin(t * 5) * 0.1 }); } },
+  { tekst: "Wei-Wei: «Her er din magiske krok!»", tid: 3.5,
+    tegn(t) { bg("bgRike"); spr("halvgud", 560, 760 + bob(t), 300); spr("weiwei", 1080, 600 + bob(t, 1.5, 12), 400);
+      spr("tatovering", 330, 700 + bob(t, 4, 10), 200);
+      const k = myk(t / 2); spr("krok", lerp(980, 640, k), lerp(450, 470, k) - Math.sin(k * Math.PI) * 120, 220, { ay: .5, rot: k * 6.28, glod: "#ffd34d" });
+      glitter(lerp(980, 640, k), lerp(450, 470, k), 60, t, 6); } },
+  { tekst: `Med kroken kan ${NAVN} bli til en ørn!`, tid: 4,
+    tegn(t, k) { bg("bgRike"); spr("weiwei", 1080, 600 + bob(t, 1.5, 12), 400); spr("tatovering", 330, 700 + bob(t, 4, 10), 200);
+      const orn = t > 0.8 && t < 3;
+      if (orn) spr(Math.sin(t * 8) > 0 ? "orn" : "ornOpp", 600, 520 + bob(t, 3, 30), 280, { ay: .5 }); else spr("halvgud", 560, 760 + bob(t), 300);
+      if (t > 0.8) en(k, "a", () => pip(600, .3, "sine", .15, 1400)); if (t > 3) en(k, "b", () => pip(1400, .3, "sine", .15, 600));
+      fyll("#fff", 1 - Math.min(Math.abs(t - 0.8), Math.abs(t - 3)) * 4); } },
+  { tekst: `Wei-Wei: «Seil til kjempeskjellet langt ute i havet. Lykke til, ${NAVN}!»`, tid: 4.5,
+    tegn(t) { bg("bgRike"); spr("halvgud", 560, 760 + bob(t), 300); spr("tatovering", 330, 700 + bob(t, 4, 10), 200);
+      spr("weiwei", 1080, 600 - myk((t - 2.5) / 1.5) * 700 + bob(t, 1.5, 12), 400); fyll("#fff", (t - 3.5) / 1); } },
+]);
+
+FILM.skjell = () => lagFilm([
+  { tekst: `${NAVN} går inn i kjempeskjellet. Det er rosa og glitrende!`, tid: 4,
+    tegn(t) { bg("bgSkjell"); fyll("#000", 1 - t); spr("halvgud", lerp(150, 600, myk(t / 3.5)), 820 + (t < 3.5 ? gå(t) : 0), 300); glitter(800, 400, 500, t, 14); } },
+  { tekst: "Der inne bor en gammel dame.", tid: 3,
+    tegn(t) { bg("bgSkjell"); spr("halvgud", 600, 820, 300); spr("bestemor", 1050, 820, 330, { a: myk(t / 1.2) }); glitter(1050, 640, 150, t, 8); } },
+  { tekst: "Den gamle damen sier: «Gå deg vill for å finne det.»", tid: 4,
+    tegn(t) { bg("bgSkjell"); spr("halvgud", 600, 820, 300); spr("bestemor", 1050, 820, 330, { sy: 1 + Math.sin(t * 10) * 0.012 }); } },
+  { tekst: `Hva betyr det? ${NAVN} tramper i bakken! DUNK! DUNK! DUNK!`, tid: 3.6,
+    tegn(t, k) { bg("bgSkjell"); spr("bestemor", 1050, 820, 330);
+      const n = Math.floor(t / 0.9), f = (t % 0.9) / 0.9, hopp = n < 3 ? Math.sin(f * Math.PI) * 130 : 0;
+      spr(n < 3 ? "halvgudHopp" : "halvgud", 600, 820 - hopp, 300);
+      if (n >= 1) en(k, "d" + n, () => { bråk(.4, .7, 160); rist = 26; setTimeout(() => rist = 0, 200); }); } },
+  { tekst: `...og WHOOSH! ${NAVN} skyter opp og kommer ut av skjellet!`, tid: 3,
+    tegn(t, k) { bg("bgSkjell"); spr("bestemor", 1050, 820, 330);
+      ctx.fillStyle = "rgba(255,250,200,.5)"; ctx.fillRect(540, 0, 120, 900);
+      spr("halvgudHopp", 600, 820 - myk(t / 1.6) * 1100, 300); en(k, "w", () => pip(300, .8, "sine", .15, 1600)); fyll("#fff", (t - 1.8) * 1.2); } },
+]);
+
+FILM.fisk = () => lagFilm([
+  { tekst: `${NAVN} er tilbake i båten og seiler videre.`, tid: 3.5,
+    tegn(t) { bg("bgHav"); fyll("#fff", 1 - t); baatMedKai(lerp(250, 650, t / 3.5), 760 + bob(t, 2, 12), 280, { rot: Math.sin(t * 2) * 0.06 }); } },
+  { tekst: "Å nei! En strømfisk!", tid: 2.6,
+    tegn(t, k) { bg("bgHav"); baatMedKai(650, 760 + bob(t, 2, 12), 280, { rot: Math.sin(t * 2) * 0.06 });
+      const k2 = myk(t / 1.4); spr("stromfisk", lerp(1350, 1000, k2), 900 - Math.sin(k2 * Math.PI * 0.75) * 480, 260, { ay: .5, rot: -0.3 + k2 * 0.3 });
+      en(k, "s", () => bråk(.5, .4, 900)); } },
+  { tekst: "Strømfisken roper: «Velkomstgave!» ZAPP!", tid: 3,
+    tegn(t, k) { bg("bgHav"); baatMedKai(650, 760 + bob(t, 2, 12), 280, { rot: Math.sin(t * 25) * 0.05 });
+      spr("stromfisk", 1000 - myk(t / 1.5) * 180, 560 + bob(t, 6, 15), 260, { ay: .5, glod: "#ffe800" });
+      if (t > 1.3) { fyll("#fff27a", Math.sin(t * 30) > 0 ? 0.45 : 0); en(k, "z", () => { pip(90, .8, "sawtooth", .12, 1800); rist = 18; }); }
+      if (t > 2.6) rist = 0; } },
+  { tekst: `Strømfisken kaster ${NAVN} langt bort, helt opp på en øy! Båten blir ødelagt.`, tid: 3,
+    tegn(t, k) { bg("bgHav"); rist = 0; baatMedKai(650, 760 + bob(t, 2, 12), 280, { kai: false, odelagt: true, rot: 0.12 });
+      spr("stromfisk", 820 + t * 400, 560 + t * 300, 260, { ay: .5 });
+      const k2 = klemme(t / 1.6); spr("halvgudHopp", lerp(640, 1700, k2), 600 - Math.sin(k2 * Math.PI) * 450, 220, { ay: .5, rot: k2 * 12 });
+      en(k, "w", () => pip(800, 1, "sine", .12, 200)); } },
+  { tekst: `BOM! ${NAVN} lander på stranden.`, tid: 3,
+    tegn(t, k) { bg("bgStrand"); const k2 = klemme(t / 0.7);
+      spr("baatOdelagt", 1050, lerp(-100, 820, klemme((t - 0.4) / 0.6)), 260, { flip: true });
+      spr("halvgud", 650, lerp(-300, 810, k2) - (t > 0.7 && t < 1.2 ? Math.sin((t - 0.7) / 0.5 * Math.PI) * 60 : 0), 300, { rot: t < 0.7 ? t * 9 : 0 });
+      if (t > 0.7) en(k, "b", () => { bråk(.5, .7, 200); rist = 25; setTimeout(() => rist = 0, 250); }); } },
+  { tekst: "Tatoveringen hjelper til. Bank, bank, bank! De fikser båten.", tid: 4.5,
+    tegn(t, k) { bg("bgStrand"); spr("halvgud", 650, 810, 300);
+      const k2 = klemme((t - 0.8) / 3); spr("baatOdelagt", 1050, 820, 260, { flip: true, a: 1 - k2 }); spr("baat", 1050, 820, 260, { flip: true, a: k2 });
+      spr("tatovering", 870 + Math.sin(t * 3) * 60, 760 - Math.abs(Math.sin(t * 7)) * 50, 170, { rot: Math.sin(t * 7) * .2 });
+      glitter(1050, 680, 160, t, 10);
+      const n = Math.floor(t / 0.5); if (t > 0.8 && t < 3.8) en(k, "h" + n, () => bråk(.08, .5, 2500)); } },
+  { tekst: "Båten er som ny! Videre over havet!", tid: 3,
+    tegn(t) { bg("bgStrand"); spr("halvgudHopp", 650, 810 - Math.abs(Math.sin(t * 5)) * 70, 300); spr("baat", 1050, 820, 260, { flip: true });
+      spr("tatovering", 860, 760 + bob(t, 5, 10), 170); glitter(1050, 640, 180, t, 12); fyll("#fff", (t - 2.3) * 1.5); } },
+]);
+
+FILM.storm = () => lagFilm([
+  { tekst: `${NAVN} seiler ut på havet igjen. Men så kommer det en stor storm!`, tid: 4,
+    tegn(t, k) { bg("bgStorm"); regn(t); baatMedKai(650, 780 + bob(t, 3, 20), 270, { rot: Math.sin(t * 2.5) * 0.18 });
+      spr("virvelvind", 1300, 760, 380, { flip: Math.sin(t * 12) > 0 });
+      lynglimt(t, k); } },
+  { tekst: "Virvelvindene snurrer! Den største tar båten!", tid: 3.5,
+    tegn(t, k) { bg("bgStorm"); regn(t); const k2 = myk(t / 1.4), k3 = myk((t - 1.4) / 1.6);
+      spr("virvelvind", lerp(1300, 680, k2), 800, 460, { flip: Math.sin(t * 14) > 0 });
+      baatMedKai(650 + k3 * 100, 780 - k3 * 500, 270, { rot: k3 * 14, sk: 1 - k3 * 0.8, a: 1 - k3 });
+      en(k, "v", () => bråk(3, .35, 700)); lynglimt(t, k); } },
+  { tekst: `${NAVN} faller... men den magiske kroken lyser!`, tid: 3,
+    tegn(t, k) { bg("bgStorm"); regn(t); spr("virvelvind", 1250, 800, 420, { flip: Math.sin(t * 14) > 0 });
+      spr("halvgud", 750, lerp(200, 520, myk(t / 2.6)), 260, { ay: .5, rot: Math.sin(t * 3) * 0.6, glod: "#ffd34d" }); glitter(750, 450, 120, t, 10); } },
+  { tekst: `...og ${NAVN} blir til en ØRN! Nå må du fly forbi virvelvindene!`, tid: 4,
+    tegn(t, k) { bg("bgStorm"); regn(t); spr("virvelvind", 1250, 800, 420, { flip: Math.sin(t * 14) > 0 });
+      spr(Math.sin(t * 9) > 0 ? "orn" : "ornOpp", 750 + t * 40, 450 + bob(t, 3, 30), 300, { ay: .5 });
+      en(k, "o", () => pip(500, .4, "sine", .15, 1500)); fyll("#fff", 1 - t * 2); } },
+]);
+
+FILM.undervann = () => lagFilm([
+  { tekst: `${NAVN} flyr ut av stormen. Se! Der nede er det en øy under vannet!`, tid: 4.5,
+    tegn(t) { bg("bgUnder"); fyll("#fff", 1 - t); spr(Math.sin(t * 9) > 0 ? "orn" : "ornOpp", lerp(150, 800, myk(t / 3)), 240 + bob(t, 3, 20), 240, { ay: .5 });
+      glitter(800, 680, 220, t, 12); } },
+  { tekst: `${NAVN} blir halvgud igjen og står på vannet. Nå skal vi heve øya!`, tid: 4,
+    tegn(t, k) { bg("bgUnder");
+      if (t < 0.8) spr("orn", 800, lerp(240, 300, t), 240, { ay: .5 }); else { spr("halvgud", 800, 390, 250); vannRing(800, 388, t); }
+      en(k, "f", () => setTimeout(() => pip(1400, .3, "sine", .15, 600), 800)); fyll("#fff", 1 - Math.abs(t - 0.8) * 4); } },
+]);
+
+FILM.forbannelse = () => lagFilm([
+  { tekst: "Øya er oppe! Forbannelsen er brutt!", tid: 4,
+    tegn(t) { bg("bgHevet"); fyll("#fff", 1 - t); spr("halvgudHopp", 800, 820 - Math.abs(Math.sin(t * 4)) * 90, 300);
+      glitter(800, 450, 700, t, 30); } },
+  { tekst: `Men hvor er alle sammen? ${NAVN} finner et skjellhorn på stranden.`, tid: 4,
+    tegn(t) { bg("bgHevet"); spr("halvgud", 700, 820, 300); spr("skjellhorn", 1000, 820 + bob(t, 3, 4), 140, { glod: "#fff6b0" }); glitter(1000, 760, 80, t, 6); } },
+]);
+
+FILM.slutt = () => lagFilm([
+  { tekst: `${NAVN} seiler hjem til gudenes rike.`, tid: 4,
+    tegn(t) { bg("bgRike"); fyll("#fff", 1 - t); baatMedKai(lerp(200, 620, myk(t / 3.5)), 800 + bob(t, 2, 10), 300, { rot: Math.sin(t * 2) * 0.05 }); } },
+  { tekst: `Wei-Wei: «Bra jobba, ${NAVN}! Du hevet øya og fant folket. Du er en ekte halvgud!»`, tid: 5,
+    tegn(t) { bg("bgRike"); baatMedKai(620, 800 + bob(t, 2, 10), 300, { rot: Math.sin(t * 2) * 0.05 });
+      spr("weiwei", 1120, lerp(-50, 600, myk(t / 2)) + bob(t, 1.5, 12), 400); glitter(1120, 420, 200, t, 10); } },
+  { tekst: `Og fordi ${NAVN} møtte folk, slutter aldri historien...`, tid: 4.5,
+    tegn(t) { bg("bgRike"); baatMedKai(620, 800 + bob(t, 2, 10), 300); spr("weiwei", 1120, 600 + bob(t, 1.5, 12), 400);
+      spr("tatovering", 380, 700 + bob(t, 4, 12), 190, { rot: Math.sin(t * 4) * .15 });
+      for (let i = 0; i < 7; i++) spr("hjerte", 200 + i * 200, 900 - ((t * 120 + i * 140) % 1000), 70, { ay: .5, a: .9 }); } },
+  { tekst: "SLUTT. Et spill laget av Knut! ⭐", tid: 4,
+    tegn(t, k) { bg("bgRike"); fyll("#1a1040", 0.35); en(k, "j", jingle);
+      tekstStor("SLUTT", 800, 380, 170 * sprett(t / 0.8)); tekstStor("Et spill laget av Knut", 800, 540, 64, "#fff");
+      for (let i = 0; i < 5; i++) spr("stjerne", 400 + i * 200, 680 + bob(t + i, 3, 14), 90, { ay: .5, rot: Math.sin(t + i) * .3 }); } },
+]);
+
+// Regn og lyn til stormen
+function regn(t) {
+  ctx.strokeStyle = "rgba(220,235,255,.45)"; ctx.lineWidth = 3; ctx.beginPath();
+  for (let i = 0; i < 90; i++) { const x = ((i * 137 + t * 300) % 1900) - 150, y = ((i * 263 + t * 1300) % 1000) - 50; ctx.moveTo(x, y); ctx.lineTo(x - 18, y + 46); }
+  ctx.stroke();
+}
+function lynglimt(t, k) {
+  const f = (t * 0.6) % 1;
+  if (f < 0.06) { fyll("#fff", 0.5); spr("lyn", 300 + ((Math.floor(t * 0.6) * 577) % 1000), 520, 520, { a: .9 }); en(k, "l" + Math.floor(t * 0.6), () => bråk(1.5, .5, 300)); }
+}
+
+/* =====================================================================
+   SPILL 1 og 4: SEILING (hold nede på vei ned, slipp på vei opp)
+   ===================================================================== */
+const FYS = {
+  g: 1200, gHold: 3500, vind: 0, minFart: 150, maksFart: 1900, luft: 0.0003,
+  vann: 0.4,        // bremsing i vannet (per sekund)
+  pxPerMeter: 14,
+  stjerneTid: 1.5,  // ekstra sekunder per stjerne
+  finLandingBonus: 1.08,
+};
+function lagHav(seed) {
+  let s = seed >>> 0;
+  const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const px = [-3000, 0], ph = [0, 0];
+  let opp = true;
+  function utvid(tilX) {
+    while (px[px.length - 1] < tilX) {
+      const x0 = px[px.length - 1], n = px.length, vanske = Math.min(1, x0 / 22000);
+      const L = 330 + rnd() * 260 + vanske * 120, A = (55 + rnd() * 70) * (1 + vanske * 0.9);
+      px.push(x0 + L); ph.push((opp ? A : -A) * (0.35 + 0.65 * Math.min(1, n / 6))); opp = !opp;
+    }
+  }
+  utvid(4000);
+  let sist = 1;
+  function finn(x) {
+    utvid(x + 3000);
+    if (x < px[sist - 1] || x >= px[sist]) { let lo = 1, hi = px.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (px[mid] <= x) lo = mid + 1; else hi = mid; } sist = lo; }
+    return sist;
+  }
+  const demp = { x0: 1e12, k: 0 };
+  const f = x => 1 - demp.k * Math.max(0, Math.min(0.9, (x - demp.x0) / 450));
+  return {
+    demp,
+    h(x) { return this.rå(x) * f(x); },
+    rå(x) { const i = finn(x), x0 = px[i-1], x1 = px[i], t = (x - x0) / (x1 - x0); return ph[i-1] + (ph[i] - ph[i-1]) * (1 - Math.cos(Math.PI * t)) / 2; },
+    d(x) { return demp.k ? (this.h(x + 1) - this.h(x - 1)) / 2 : this.rådx(x); },
+    rådx(x) { const i = finn(x), x0 = px[i-1], x1 = px[i], t = (x - x0) / (x1 - x0); return (ph[i] - ph[i-1]) * Math.PI * Math.sin(Math.PI * t) / (2 * (x1 - x0)); },
+    topper(fra, til) { utvid(til); const r = []; for (let i = 0; i < px.length; i++) if (px[i] >= fra && px[i] < til && ph[i] > 0) r.push([px[i], ph[i]]); return r; },
+  };
+}
+function steg(b, hav, hold, dt) {
+  let hendelse = null;
+  b.vy -= (FYS.g + (hold ? FYS.gHold : 0)) * dt; b.vx += FYS.vind * dt;
+  const k = 1 - FYS.luft * Math.hypot(b.vx, b.vy) * dt; b.vx *= k; b.vy *= k;
+  b.x += b.vx * dt; b.y += b.vy * dt;
+  const s = hav.h(b.x);
+  if (b.y <= s) {
+    const d = hav.d(b.x), n = Math.hypot(1, d), tx = 1 / n, ty = d / n;
+    let vt = b.vx * tx + b.vy * ty;
+    if (!b.paa && b.luftTid > 0.2) { const v = Math.hypot(b.vx, b.vy) || 1;
+      if (vt / v > 0.93 && d < 0) { vt *= FYS.finLandingBonus; hendelse = "fin"; } else if (vt / v < 0.7) hendelse = "plask"; }
+    vt = Math.max(FYS.minFart, Math.min(FYS.maksFart, vt));
+    b.vx = vt * tx; b.vy = vt * ty; b.y = s; b.paa = true; b.luftTid = 0;
+    b.vx *= 1 - FYS.vann * dt; b.vy *= 1 - FYS.vann * dt;
+  } else if (b.y - s > 3) { b.paa = false; b.luftTid += dt; }
+  if (b.vx < FYS.minFart * 0.8) b.vx = FYS.minFart * 0.8;
+  return hendelse;
+}
+
+// o.hjem = false: seil til kjempeskjellet (mål 1000 m, solen går ned, rekorder)
+// o.hjem = true:  seil hjem (600 m, ingen tid)
+function lagSeiling(o) {
+  const MAAL = o.hjem ? [{ m: 600, ikon: "🌈", navn: "Hjem" }]
+    : [{ m: 1000, ikon: "🥉", navn: "Skjellet" }, { m: 1500, ikon: "🥈", navn: "Sølv" }, { m: 2000, ikon: "🥇", navn: "Gull" }];
+  const DAG = o.hjem ? 0 : 45;
+  let hav, baat, tidIgjen, stjerner, antStj, hold = false, kamera = { x: 0, s: 1 }, sprut, passert, tilst = "kort", sluttTimer = 0, skjellX = 0, sisteForsok = -1, nySiste = false, ferdigCb;
+  const SD = DATA.seil;
+  const meter = () => Math.max(0, Math.floor(baat.x / FYS.pxPerMeter));
+  const medaljeHtml = m => MAAL.map(g => `<div class="${m >= g.m ? "" : "av"}"><span class="m">${g.ikon}</span>${g.m} m</div>`).join("");
+  function listeHtml(ny) {
+    if (!SD.forsok.length) return "";
+    const rader = SD.forsok.slice(-6).map((f, i, arr) => { const nr = SD.forsok.length - arr.length + i + 1;
+      const ikon = MAAL.filter(g => f.m >= g.m).map(g => g.ikon).pop() || "", rek = f.m === SD.rekord ? " 🚩" : "";
+      return `<tr class="${nr - 1 === ny ? "ny" : ""}"><td>Forsøk ${nr}</td><td>${f.m} m ${ikon}${rek}</td><td>⭐ ${f.s}</td></tr>`; }).reverse().join("");
+    return `<table class="liste"><tr><th colspan="3">Dine forsøk (🚩 = rekord)</th></tr>${rader}</table>`;
+  }
+  function visRekord() { $("rekord").innerHTML = !o.hjem && SD.rekord ? `🚩 Rekord<br>${SD.rekord} m` : ""; }
+  function nytt() {
+    skjulKort(); stille();
+    hav = lagHav((Math.random() * 1e9) | 0); baat = { x: 0, y: 0, vx: 400, vy: 0, paa: true, luftTid: 0, vinkel: 0, inni: 0 };
+    tidIgjen = DAG; antStj = 0; sprut = []; passert = new Set(); skjellX = 0; hold = false;
+    stjerner = []; for (const [x, h] of hav.topper(600, 60000)) if (Math.random() < 0.55) stjerner.push({ x, y: h + 110 + Math.random() * 170, tatt: false });
+    $("stjTall").textContent = "0"; tilst = "spill"; $("seilHud").classList.remove("skjult"); $("spillMerke").classList.remove("skjult");
+    $("tid").classList.toggle("skjult", !DAG); visRekord();
+  }
+  function startKort() {
+    tilst = "kort"; $("seilHud").classList.add("skjult");
+    const tittel = o.hjem ? "Seil hjem!" : "Seil til kjempeskjellet!";
+    const tekst = o.hjem
+      ? `Seil hjem til gudenes rike. Det er ${MAAL[0].m} meter. Nå går ikke solen ned, så du har god tid!`
+      : `Du må seile minst ${MAAL[0].m} meter før solen går ned. Ta stjernene, så varer dagen lenger.`;
+    const hvordan = "Hold nede når båten går ned en bølge. Slipp når den går opp, så hopper båten!";
+    visKort(`<div class="merke spill">🎮 DIN TUR!</div>
+      <div class="figurer"><img src="${BILDER.halvgud}" alt=""><img src="${BILDER.baat}" alt="" style="transform:scaleX(-1)"><img src="${o.hjem ? BILDER.weiwei : BILDER.skjell}" alt=""></div>
+      <h1>${tittel}</h1><p>${tekst}</p><p>⬇️ <b>Hold nede</b> når båten går <b>ned</b>.<br>⬆️ <b>Slipp</b> når den går <b>opp</b>, så hopper båten!</p>
+      ${o.hjem ? "" : `<div class="medaljer">${medaljeHtml(SD.rekord)}</div>`}
+      <p class="tast">Hold: trykk på skjermen, mellomrom eller pil ned</p>`,
+      [{ tekst: "SEIL! ⛵", fn: nytt }], tittel + " " + tekst + " " + hvordan);
+    if (!o.hjem && SD.forsok.length) $("kort").insertAdjacentHTML("beforeend", listeHtml(-1));
+  }
+  function lagSprut(x, y, n) { for (let i = 0; i < n; i++) sprut.push({ x, y, vx: (Math.random() - 0.3) * 400, vy: 150 + Math.random() * 350, liv: 0.6 + Math.random() * 0.4 }); }
+  function avslutt() {
+    const m = meter(); nySiste = m > SD.rekord; if (nySiste) SD.rekord = m;
+    SD.forsok.push({ m, s: antStj, t: Date.now() }); if (SD.forsok.length > 200) SD.forsok = SD.forsok.slice(-200);
+    sisteForsok = SD.forsok.length - 1; lagre(); visRekord();
+    if (m >= MAAL[0].m) { tilst = "skjell"; sluttTimer = 0; skjellX = baat.x + 1000; baat.inni = 0; hav.demp.x0 = baat.x + 150; rop("Kjempeskjellet! 🐚"); }
+    else visSlutt(false);
+  }
+  function visSlutt(klarte) {
+    tilst = "slutt"; hold = false; $("spillMerke").classList.add("skjult");
+    const m = SD.forsok[sisteForsok].m, neste = MAAL.find(g => m < g.m);
+    const tittel = klarte ? (nySiste ? "Ny rekord! Du kom til skjellet! 🐚" : "Du kom til kjempeskjellet! 🐚") : (nySiste ? "Ny rekord! 🚩" : "Solen gikk ned 🌅");
+    let tekst = `Du seilte <b>${m} meter</b> og tok <b>${antStj}</b> ⭐.`;
+    if (!klarte) tekst += ` Du trenger <b>${MAAL[0].m - m} meter</b> til for å nå skjellet. Prøv igjen!`;
+    else if (neste) tekst += ` Klarer du ${neste.m} meter neste gang? ${neste.ikon}`;
+    else tekst += " Du er en ekte halvgud-sjømann! 🏆";
+    const knapper = klarte ? [{ tekst: "VIDERE ▶", fn: () => { skjulKort(); $("seilHud").classList.add("skjult"); ferdigCb(); } }, { tekst: "Prøv igjen ⛵", lett: true, fn: nytt }]
+                           : [{ tekst: "PRØV IGJEN ⛵", fn: nytt }];
+    visKort(`<div class="merke spill">🎮 DIN TUR!</div><h1>${tittel}</h1><p>${tekst}</p><div class="medaljer">${medaljeHtml(m)}</div>`, knapper, tittel + " " + tekst);
+    $("kort").insertAdjacentHTML("beforeend", listeHtml(sisteForsok));
+  }
+  function hud() {
+    const vist = (tilst === "skjell" || tilst === "slutt") && SD.forsok[sisteForsok] && !o.hjem ? SD.forsok[sisteForsok].m : meter();
+    $("meter").innerHTML = `${vist} <small>m</small>`;
+    if (DAG) $("tidFyll").style.width = (100 * tidIgjen / DAG) + "%";
+    const el = $("hjelp");
+    if (tilst === "spill") {
+      const d = baat.paa ? hav.d(baat.x) : baat.vy / Math.max(1, baat.vx);
+      if (d < -0.05 || (!baat.paa && d <= 0.05)) { el.className = "hud ned"; el.textContent = "⬇️ HOLD"; }
+      else if (d > 0.05) { el.className = "hud opp"; el.textContent = "⬆️ SLIPP"; }
+      else { el.className = "hud"; el.textContent = "…"; }
+    } else el.className = "hud skjult";
+  }
+  function tegnBoye(wx, tekst, farge, sx, sy) {
+    const x = sx(wx); if (x < -150 || x > W + 150) return;
+    const s = kamera.s, by = sy(hav.h(wx) - 6);
+    ctx.fillStyle = "#6b4a2b"; ctx.fillRect(x - 4 * s, by - 190 * s, 8 * s, 190 * s);
+    ctx.fillStyle = farge; ctx.beginPath(); ctx.moveTo(x + 4 * s, by - 190 * s); ctx.lineTo(x + 70 * s, by - 165 * s); ctx.lineTo(x + 4 * s, by - 140 * s); ctx.fill();
+    ctx.font = `800 ${Math.max(16, 28 * s)}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.fillStyle = "#fff";
+    ctx.strokeText(tekst, x, by - 205 * s); ctx.fillText(tekst, x, by - 205 * s);
+    ctx.fillStyle = farge; ctx.beginPath(); ctx.ellipse(x, by, 26 * s, 12 * s, 0, 0, 7); ctx.fill();
+  }
+  return {
+    start(cb) { ferdigCb = cb; hav = lagHav(7); baat = { x: 0, y: 0, vx: 400, vy: 0, paa: true, luftTid: 0, vinkel: 0, inni: 0 }; tidIgjen = DAG;
+      stjerner = []; sprut = []; antStj = 0; startKort(); },
+    stopp() { $("seilHud").classList.add("skjult"); hold = false; },
+    ned() { if (tilst === "spill") hold = true; },
+    opp() { hold = false; },
+    oppdater(dt) {
+      if (tilst === "kort" || tilst === "slutt") { if (tilst === "kort") { baat.x += 140 * dt; baat.y = hav.h(baat.x); baat.paa = true; } }
+      else if (tilst === "spill" || tilst === "solnedgang") {
+        if (tilst === "spill" && DAG) { tidIgjen -= dt; if (tidIgjen <= 0) { tidIgjen = 0; tilst = "solnedgang"; sluttTimer = 0; hold = false; rop("Solen går ned 🌅"); } }
+        for (let i = 0; i < 4; i++) {
+          const hend = steg(baat, hav, tilst === "spill" && hold, dt / 4);
+          if (hend === "fin") { rop("Fin landing! ✨"); pip(880, 0.15, "triangle"); lagSprut(baat.x, baat.y, 14); }
+          else if (hend === "plask") { pip(160, 0.15, "sawtooth", 0.06); lagSprut(baat.x, baat.y, 22); }
+        }
+        if (tilst === "solnedgang") { baat.vx *= Math.pow(0.35, dt); baat.vy = Math.min(baat.vy, baat.vx * hav.d(baat.x) + 1); sluttTimer += dt; if (sluttTimer > 2.2) avslutt(); }
+        for (const s of stjerner) if (!s.tatt && Math.abs(s.x - baat.x) < 70 && Math.abs(s.y - (baat.y + 40)) < 85) {
+          s.tatt = true; antStj++; if (tilst === "spill" && DAG) tidIgjen = Math.min(DAG, tidIgjen + FYS.stjerneTid);
+          $("stjTall").textContent = antStj; pip(1200 + antStj * 20, 0.12); }
+        const m = meter();
+        for (const g of MAAL) if (m >= g.m && !passert.has(g.m)) { passert.add(g.m);
+          rop(o.hjem ? "Gudenes rike! 🌈" : g.m === MAAL[0].m ? `${g.m} m! Skjellet er nær! ${g.ikon}` : `${g.m} m! ${g.ikon}`);
+          pip(660, .12); setTimeout(() => pip(990, .2), 120);
+          if (o.hjem) { tilst = "hjemme"; sluttTimer = 0; hold = false; jingle(); } }
+        if (!o.hjem && SD.rekord && m === SD.rekord + 1 && !passert.has("rek")) { passert.add("rek"); rop("NY REKORD! 🚩"); pip(1320, .25, "triangle"); }
+      } else if (tilst === "skjell") {
+        sluttTimer += dt; hav.demp.k = Math.min(1, sluttTimer / 1.2);
+        const mal = skjellX - 150;
+        if (sluttTimer > 0.8) baat.x = Math.min(mal, baat.x + 380 * dt);
+        baat.y = hav.h(baat.x); baat.paa = true; baat.inni = klemme(1 - (mal - baat.x) / 160);
+        if (baat.inni >= 1 && !baat.sagt) { baat.sagt = true; jingle(); }
+        if (sluttTimer > 6) visSlutt(true);
+      } else if (tilst === "hjemme") {
+        sluttTimer += dt; for (let i = 0; i < 4; i++) steg(baat, hav, false, dt / 4);
+        if (sluttTimer > 2) { tilst = "ferdig"; $("seilHud").classList.add("skjult"); $("spillMerke").classList.add("skjult"); ferdigCb(); }
+      }
+      for (const p of sprut) { p.vy -= 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.liv -= dt; }
+      sprut = sprut.filter(p => p.liv > 0);
+      hud();
+    },
+    tegn() {
+      skjerm();
+      const bunn = -260, trengs = Math.max(620, baat.y + 260 - bunn);
+      kamera.s += (H / trengs - kamera.s) * 0.08;
+      const malX = baat.x - (W * 0.3) / kamera.s;
+      kamera.x = tilst === "skjell" || (tilst === "slutt" && skjellX) ? kamera.x + (skjellX - W * 0.6 / kamera.s - kamera.x) * 0.04 : malX;
+      const sx = x => (x - kamera.x) * kamera.s, sy = y => H - (y - bunn) * kamera.s;
+      if (klar(IMG.bgHav)) {
+        const bh = H, bw = bh * IMG.bgHav.naturalWidth / IMG.bgHav.naturalHeight, off = -((kamera.x * 0.06) % (bw * 2));
+        for (let x = off - bw * 2; x < W; x += bw * 2) { ctx.drawImage(IMG.bgHav, x, 0, bw, bh);
+          ctx.save(); ctx.translate(x + bw * 2, 0); ctx.scale(-1, 1); ctx.drawImage(IMG.bgHav, 0, 0, bw, bh); ctx.restore(); }
+      } else { ctx.fillStyle = "#8fd3ff"; ctx.fillRect(0, 0, W, H); }
+      if (DAG) { const kveld = 1 - tidIgjen / DAG;
+        if (kveld > 0.5) { ctx.fillStyle = `rgba(255,120,40,${0.28 * (kveld - 0.5) * 2})`; ctx.fillRect(0, 0, W, H);
+          if (tilst === "solnedgang") { ctx.fillStyle = `rgba(40,10,60,${Math.min(0.35, sluttTimer * 0.15)})`; ctx.fillRect(0, 0, W, H); } } }
+      for (const g of MAAL) tegnBoye(g.m * FYS.pxPerMeter, `${g.ikon} ${g.m} m`, "#ffd34d", sx, sy);
+      if (!o.hjem && SD.rekord > 0) tegnBoye(SD.rekord * FYS.pxPerMeter, "🚩 Rekord", "#ff7a59", sx, sy);
+      if ((tilst === "skjell" || tilst === "slutt") && skjellX && klar(IMG.skjell)) {
+        const hgt = 460 * kamera.s, bw = hgt * IMG.skjell.naturalWidth / IMG.skjell.naturalHeight, op = tilst === "skjell" ? Math.min(1, sluttTimer / 1.2) : 1;
+        ctx.save(); ctx.translate(sx(skjellX), sy(hav.h(skjellX) - 150 - (1 - op) * 420)); ctx.scale(-1, 1); ctx.drawImage(IMG.skjell, -bw * 0.3, -hgt, bw, hgt); ctx.restore();
+      }
+      const t = performance.now() / 1000;
+      for (const st of stjerner) { if (st.tatt) continue; const x = sx(st.x); if (x < -80 || x > W + 80) continue;
+        const r = 34 * kamera.s * (1 + 0.08 * Math.sin(t * 5 + st.x)); if (klar(IMG.stjerne)) ctx.drawImage(IMG.stjerne, x - r, sy(st.y) - r, r * 2, r * 2); }
+      // båten
+      const malV = baat.paa ? Math.atan(hav.d(baat.x)) : klemme(Math.atan2(baat.vy, baat.vx), -0.9, 0.9);
+      baat.vinkel += (malV - baat.vinkel) * 0.25;
+      const s = kamera.s * (1 - 0.35 * baat.inni);
+      ctx.save(); if (hold && tilst === "spill") { ctx.shadowColor = "#5fe08a"; ctx.shadowBlur = 24; }
+      baatMedKai(sx(baat.x), sy(baat.y), 190 * s, { rot: -baat.vinkel, a: 1 - baat.inni });
+      ctx.restore();
+      // havet
+      const st = 6, grad = ctx.createLinearGradient(0, sy(200), 0, H);
+      grad.addColorStop(0, "#2fb7e8"); grad.addColorStop(0.5, "#137fc0"); grad.addColorStop(1, "#0a4a86");
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = 0; x <= W + st; x += st) ctx.lineTo(x, sy(hav.h(kamera.x + x / kamera.s) - 14));
+      ctx.lineTo(W + st, H); ctx.closePath(); ctx.fillStyle = grad; ctx.globalAlpha = 0.93; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= W + st; x += st) { const y = sy(hav.h(kamera.x + x / kamera.s) - 14); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = Math.max(3, 7 * kamera.s); ctx.lineJoin = "round"; ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 3;
+      for (let i = 0; i < 14; i++) { const wx = Math.floor(kamera.x / 260) * 260 + i * 260 + 90;
+        ctx.beginPath(); ctx.arc(sx(wx), sy(hav.h(wx) - 70 - (i % 3) * 45), 14 * kamera.s, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+      ctx.fillStyle = "rgba(255,255,255,.9)";
+      for (const p of sprut) { ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), 6 * kamera.s * Math.max(.3, p.liv), 0, 7); ctx.fill(); }
+    },
+  };
+}
+
+/* =====================================================================
+   SPILL 2: ØRN I STORMEN (hold = fly opp, slipp = gli ned)
+   ===================================================================== */
+function lagOrn() {
+  const LENGDE = 13000, FART = 400;
+  let tilst = "kort", p = 0, y = 450, vy = 0, hold = false, spinn = 0, beskyttet = 0, treff = 0, vinder = [], stj = [], antStj = 0, ferdigCb, t = 0, ut = 0;
+  function nytt() {
+    skjulKort(); stille(); tilst = "spill"; p = 0; y = 450; vy = 0; spinn = 0; beskyttet = 0; treff = 0; antStj = 0; t = 0; ut = 0;
+    vinder = []; stj = [];
+    for (let x = 1500; x < LENGDE - 500; x += 620 + Math.random() * 300) {
+      vinder.push({ x, y0: 260 + Math.random() * 400, amp: 60 + Math.random() * 110, fart: 0.6 + Math.random() * 0.9, fase: Math.random() * 6 });
+      if (Math.random() < 0.7) stj.push({ x: x + 320, y: 180 + Math.random() * 540, tatt: false });
+    }
+    $("spillMerke").classList.remove("skjult");
+  }
+  const ornX = () => SC.x0 + 330;
+  const vindY = v => v.y0 + Math.sin(t * v.fart + v.fase) * v.amp;
+  return {
+    start(cb) { ferdigCb = cb; tilst = "kort";
+      const tekst = `${NAVN} er en ørn! Fly forbi virvelvindene. Hold nede for å fly opp, slipp for å gli ned.`;
+      visKort(`<div class="merke spill">🎮 DIN TUR!</div><div class="figurer"><img src="${BILDER.orn}" alt=""><img src="${BILDER.virvelvind}" alt=""></div>
+        <h1>Fly gjennom stormen!</h1><p>⬆️ <b>Hold nede</b> for å fly <b>opp</b>.<br>⬇️ <b>Slipp</b> for å gli <b>ned</b>.</p><p>Ikke fly inn i virvelvindene! 🌪️ Ta stjernene! ⭐</p>
+        <p class="tast">Trykk på skjermen, mellomrom eller pil opp</p>`, [{ tekst: "FLY! 🦅", fn: nytt }], tekst); },
+    stopp() { hold = false; $("spillMerke").classList.add("skjult"); },
+    ned() { hold = true; }, opp() { hold = false; },
+    oppdater(dt) {
+      t += dt;
+      if (tilst !== "spill" && tilst !== "ut") return;
+      if (tilst === "spill") {
+        p += FART * dt * (spinn > 0 ? 0.3 : 1);
+        if (spinn > 0) { spinn -= dt; vy *= 0.9; }
+        else { vy += (hold ? -1700 : 800) * dt; vy = klemme(vy, -520, 420); }
+        y += vy * dt;
+        const top = Math.max(SC.y0 + 70, 60), bunn = Math.min(SC.y1 - 70, 840);
+        if (y < top) { y = top; vy = Math.max(0, vy); } if (y > bunn) { y = bunn; vy = Math.min(0, vy); }
+        beskyttet -= dt;
+        const ex = ornX();
+        for (const v of vinder) { const vx = v.x - p + ex, vyy = vindY(v);
+          if (beskyttet <= 0 && Math.abs(vx - ex) < 85 && Math.abs(vyy - y) < 185) {
+            treff++; spinn = 0.9; beskyttet = 1.8; p = Math.max(0, p - 350); vy = 0; rop("Uff! 🌪️"); pip(400, .5, "sawtooth", .08, 120); } }
+        for (const s of stj) if (!s.tatt && Math.abs(s.x - p) < 70 && Math.abs(s.y - y) < 80) { s.tatt = true; antStj++; pip(1200 + antStj * 30, .12); }
+        if (p >= LENGDE) { tilst = "ut"; ut = 0; jingle(); rop("Du klarte det! 🦅"); }
+      } else { ut += dt; y = lerp(y, 420, dt * 2); if (ut > 2.2) {
+          tilst = "ferdig"; $("spillMerke").classList.add("skjult");
+          const n = treff <= 1 ? 3 : treff <= 4 ? 2 : 1;
+          const tekst = `Du fløy gjennom hele stormen! Du traff ${treff} virvelvind${treff === 1 ? "" : "er"} og tok ${antStj} stjerner.`;
+          visKort(`<div class="merke spill">🎮 DIN TUR!</div><h1>Gjennom stormen! ${"⭐".repeat(n)}</h1><p>${tekst}</p>`,
+            [{ tekst: "VIDERE ▶", fn: () => { skjulKort(); ferdigCb(); } }, { tekst: "Fly igjen 🦅", lett: true, fn: nytt }], "Gjennom stormen! " + tekst); } }
+    },
+    tegn() {
+      scene(); bgRull("bgStorm", p * 0.5); regn(t);
+      if ((t * 0.25) % 1 < 0.03) fyll("#fff", 0.35);
+      const ex = ornX();
+      for (const v of vinder) { const vx = v.x - p + ex; if (vx < SC.x0 - 200 || vx > SC.x1 + 200) continue;
+        spr("virvelvind", vx, vindY(v), 400, { ay: .5, flip: Math.sin(t * 14 + v.x) > 0, rot: Math.sin(t * 3 + v.fase) * 0.08 }); }
+      for (const s of stj) { if (s.tatt) continue; const sx = s.x - p + ex; if (sx < SC.x0 - 80 || sx > SC.x1 + 80) continue;
+        spr("stjerne", sx, s.y, 80 * (1 + 0.08 * Math.sin(t * 5 + s.x)), { ay: .5 }); }
+      const ox = tilst === "ut" ? ex + ut * ut * 400 : ex;
+      const blink = beskyttet > 0 && spinn <= 0 && Math.sin(t * 30) > 0;
+      spr(hold || vy < -50 ? (Math.sin(t * 16) > 0 ? "ornOpp" : "orn") : "orn", ox, y, 190,
+        { ay: .5, rot: spinn > 0 ? spinn * 14 : klemme(vy / 900, -0.45, 0.45), a: blink ? 0.4 : 1 });
+      // fremdrift
+      skjerm(); const bw = Math.min(420, W * 0.45), bx = (W - bw) / 2, by = 18;
+      ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.roundRect(bx, by, bw, 18, 9); ctx.fill();
+      ctx.fillStyle = "#ffd34d"; ctx.beginPath(); ctx.roundRect(bx, by, bw * klemme(p / LENGDE), 18, 9); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(bx, by, bw, 18, 9); ctx.stroke();
+      if (klar(IMG.orn)) ctx.drawImage(IMG.orn, bx + bw * klemme(p / LENGDE) - 22, by - 12, 44, 44);
+      ctx.font = "28px sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.fillText("🏝️", bx + bw + 8, by + 9);
+      ctx.fillStyle = "#fff"; ctx.font = `800 24px ${getComputedStyle(document.body).fontFamily}`; ctx.textAlign = "right";
+      ctx.fillText(`⭐ ${antStj}`, W - 16, 30);
+    },
+  };
+}
+
+/* =====================================================================
+   SPILL 3: HEV ØYA (snurr, kast, fly opp)
+   ===================================================================== */
+const aksjon = $("aksjon");
+function settAksjon(ikon, navn, p = 0, blink = false) {
+  aksjon.classList.remove("skjult"); aksjon.querySelector(".ikon").textContent = ikon; aksjon.querySelector(".navn").textContent = navn;
+  aksjon.style.setProperty("--p", p); aksjon.classList.toggle("blink", blink);
+}
+function lagHev() {
+  let tilst = "kort", snurr = 0, vinkel = 0, hold = false, kastT = 0, løft = 0, flaks = 0, t = 0, ferdigT = 0, ferdigCb;
+  function fase(f) {
+    tilst = f;
+    if (f === "snurr") { settAksjon("🌀", "SNURR", 0, true); si("Trykk og hold SNURR-knappen!"); rop("Hold SNURR! 🌀", 2000); }
+    if (f === "kast") { settAksjon("⬇️", "KAST", 0, true); si("Trykk KAST!"); rop("Trykk KAST! ⬇️", 2000); }
+    if (f === "fly") { settAksjon("🦅", "FLY", 0, true); si(`${NAVN} er en ørn! Trykk mange ganger på FLY for å heve øya!`); rop("Trykk FLY mange ganger! 🦅", 2200); }
+  }
+  return {
+    start(cb) { ferdigCb = cb; tilst = "kort"; snurr = 0; løft = 0;
+      const tekst = `Hev øya! Først snurrer ${NAVN} kroken. Så kaster han den ned til øya. Så blir han en ørn og flyr opp!`;
+      visKort(`<div class="merke spill">🎮 DIN TUR!</div><div class="figurer"><img src="${BILDER.halvgudSnurr}" alt=""><img src="${BILDER.halvgudKast}" alt=""><img src="${BILDER.ornOpp}" alt=""></div>
+        <h1>Hev øya!</h1><p>1. 🌀 <b>Hold SNURR</b> til kroken snurrer fort.<br>2. ⬇️ <b>Trykk KAST</b>, så kastes kroken ned til øya.<br>3. 🦅 <b>Trykk FLY</b> mange ganger, så flyr ørnen opp med øya!</p>
+        <p class="tast">Bruk den store knappen, trykk på skjermen eller mellomrom</p>`,
+        [{ tekst: "START ▶", fn: () => { skjulKort(); stille(); $("spillMerke").classList.remove("skjult"); fase("snurr"); } }], tekst); },
+    stopp() { aksjon.classList.add("skjult"); $("spillMerke").classList.add("skjult"); hold = false; },
+    ned() {
+      if (tilst === "snurr") hold = true;
+      else if (tilst === "kast") { tilst = "kaster"; kastT = 0; aksjon.classList.add("skjult"); pip(900, .5, "sine", .12, 200); }
+      else if (tilst === "fly") { løft = Math.min(1, løft + 0.05); flaks = 0.25; pip(500 + løft * 700, .1, "triangle", .12); rist = 8; setTimeout(() => rist = 0, 80); aksjon.classList.remove("blink");
+        if (løft >= 1) { tilst = "ferdig"; ferdigT = 0; aksjon.classList.add("skjult"); jingle(); bråk(1.5, .5, 300); rop("Øya er hevet! 🏝️", 2000); si("Øya er hevet!"); } }
+    },
+    opp() { hold = false; },
+    oppdater(dt) {
+      t += dt;
+      if (tilst === "snurr") { snurr = hold ? Math.min(1, snurr + dt / 2.2) : Math.max(0, snurr - dt * 0.25);
+        if (hold) aksjon.classList.remove("blink");
+        vinkel += (2 + snurr * 18) * dt; aksjon.style.setProperty("--p", snurr);
+        if (hold && Math.random() < dt * 10) pip(200 + snurr * 600, .08, "sine", .05);
+        if (snurr >= 1) { hold = false; fase("kast"); } }
+      else if (tilst === "kaster") { kastT += dt; if (kastT > 0.8) en(this, "plask", () => { bråk(.6, .5, 1200); });
+        if (kastT > 2) { this.gjort = {}; fase("fly"); } }
+      else if (tilst === "fly") { aksjon.style.setProperty("--p", løft); }
+      else if (tilst === "ferdig") { ferdigT += dt;
+        if (ferdigT > 3) { tilst = "slutt"; $("spillMerke").classList.add("skjult");
+          visKort(`<div class="merke spill">🎮 DIN TUR!</div><h1>Øya er hevet! 🏝️⭐</h1><p>Så sterk du er, ${NAVN}!</p>`,
+            [{ tekst: "VIDERE ▶", fn: () => { skjulKort(); ferdigCb(); } }], `Øya er hevet! Så sterk du er, ${NAVN}!`); } }
+      flaks = Math.max(0, flaks - dt);
+    },
+    gjort: {},
+    tegn() {
+      scene(); const vis = tilst === "ferdig" || tilst === "slutt" ? 1 : løft;
+      bg("bgUnder"); bg("bgHevet", myk(vis));
+      const ankY = lerp(650, 600, løft);
+      if (tilst === "kort" || tilst === "snurr" || tilst === "kast") {
+        spr(tilst === "kort" ? "halvgud" : "halvgudSnurr", 800, 395, 260); vannRing(800, 392, t);
+        if (tilst !== "kort") { const r = 90; spr("krok", 800 + Math.cos(vinkel) * r, 130 + Math.sin(vinkel) * r * 0.35, 150, { ay: .5, rot: vinkel * 1.5, glod: snurr > 0.5 ? "#ffd34d" : null });
+          if (snurr > 0.3) glitter(800, 130, 110, t, Math.round(snurr * 10)); }
+      } else if (tilst === "kaster") {
+        const k = klemme(kastT / 0.8);
+        if (kastT < 1.4) { spr("halvgudKast", 800, 395, 240); vannRing(800, 392, t); }
+        else { spr("ornOpp", 800, lerp(380, 330, klemme((kastT - 1.4) / .6)), 260, { ay: .5 }); }
+        const kx = lerp(860, 800, k), ky = lerp(300, ankY, k);
+        ctx.strokeStyle = "#e9d49a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(800, kastT < 1.4 ? 300 : 330); ctx.lineTo(kx, ky); ctx.stroke();
+        spr("krok", kx, ky, 130, { ay: .5, rot: k * 8, glod: "#ffd34d" });
+        if (kastT > 0.8 && kastT < 1.6) vannRing(800, 392, kastT * 2, 140);
+        fyll("#fff", 1 - Math.abs(kastT - 1.4) * 5);
+      } else {
+        const ey = lerp(330, 150, myk(vis)) - flaks * 60;
+        ctx.strokeStyle = "#e9d49a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(800, ey + 40); ctx.lineTo(800, ankY); ctx.stroke();
+        spr("krok", 800, ankY, 130, { ay: .5, glod: "#ffd34d" });
+        spr(flaks > 0.12 || tilst !== "fly" && Math.sin(t * 10) > 0 ? "orn" : "ornOpp", 800, ey, 260, { ay: .5 });
+        for (let i = 0; i < 12 * vis; i++) { const bx = 300 + ((i * 97) % 1000), by = 700 - ((t * 200 + i * 60) % 400);
+          ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.arc(bx, by, 6 + (i % 3) * 3, 0, 7); ctx.fill(); }
+        if (tilst !== "fly") { glitter(800, 500, 600, t, 24); fyll("#fff", 1 - ferdigT * 2); }
+      }
+    },
+  };
+}
+
+/* =====================================================================
+   SPILL 5: SKJELLHORNET OG FOLKET (hold = blås, trykk på folk = si hei)
+   ===================================================================== */
+function lagHorn() {
+  const FOLK = [
+    { key: "jente", x: 300, hei: "Hei, Kai!" }, { key: "fisker", x: 480, hei: "Velkommen!" }, { key: "bestefar", x: 640, hei: "Så fint å se deg!" },
+    { key: "gutt", x: 970, hei: "Hurra!" }, { key: "mamma", x: 1140, hei: "Hei hei!" }, { key: "danser", x: 1310, hei: "La oss danse!" },
+  ];
+  let tilst = "kort", blås = 0, hold = false, t = 0, ft = 0, hjerter = [], ferdigCb, slutt = 0;
+  return {
+    start(cb) { ferdigCb = cb; tilst = "kort"; blås = 0; FOLK.forEach(f => { f.hilst = false; f.hopp = 0; });
+      const tekst = "Blås i skjellhornet så folket hører deg! Hold nede for å blåse. Så trykker du på alle for å si hei.";
+      visKort(`<div class="merke spill">🎮 DIN TUR!</div><div class="figurer"><img src="${BILDER.skjellhorn}" alt=""><img src="${BILDER.jente}" alt=""><img src="${BILDER.bestefar}" alt=""></div>
+        <h1>Blås i skjellhornet!</h1><p>📯 <b>Hold nede</b> for å blåse til folket hører deg.<br>👋 Så <b>trykker du på hver person</b> for å si hei!</p>
+        <p class="tast">Trykk på skjermen, den store knappen eller mellomrom</p>`,
+        [{ tekst: "START ▶", fn: () => { skjulKort(); stille(); tilst = "blås"; $("spillMerke").classList.remove("skjult"); settAksjon("📯", "BLÅS", 0, true); } }], tekst); },
+    stopp() { hornAv(); aksjon.classList.add("skjult"); $("spillMerke").classList.add("skjult"); hold = false; },
+    ned(x, y) {
+      if (tilst === "blås") { hold = true; hornPå(); aksjon.classList.remove("blink"); }
+      else if (tilst === "folk" && ft > 2) {
+        let f = null;
+        if (x !== undefined) { const p = tilScene(x, y); f = FOLK.filter(q => !q.hilst).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+          if (f && (Math.abs(f.x - p.x) > 120 || p.y < 480)) f = null; }
+        if (!f && x === undefined) f = FOLK.find(q => !q.hilst);
+        if (f) { f.hilst = true; f.hopp = 0.6; hjerter.push({ x: f.x, y: 520, liv: 1.5 }); pip(700 + FOLK.filter(q => q.hilst).length * 100, .15, "triangle");
+          si(f.hei); rop(f.hei, 1000);
+          if (FOLK.every(q => q.hilst)) { tilst = "fest"; slutt = 0; aksjon.classList.add("skjult"); setTimeout(jingle, 600); } }
+      }
+    },
+    opp() { hold = false; hornAv(); },
+    oppdater(dt) {
+      t += dt;
+      if (tilst === "blås") { blås = hold ? Math.min(1, blås + dt / 3) : Math.max(0, blås - dt * 0.12); aksjon.style.setProperty("--p", blås);
+        if (blås >= 1) { hold = false; hornAv(); tilst = "folk"; ft = 0; settAksjon("👋", "HEI", 0, false); aksjon.classList.add("skjult");
+          si("Folket kommer! Trykk på hver av dem for å si hei!"); rop("Folket kommer! 👋", 2200); } }
+      else if (tilst === "folk") { ft += dt; if (ft > 2 && aksjon.classList.contains("skjult") && !FOLK.every(q => q.hilst)) { settAksjon("👋", "HEI", 0, true); } }
+      else if (tilst === "fest") { slutt += dt;
+        if (slutt > 3.5) { tilst = "slutt"; $("spillMerke").classList.add("skjult");
+          const tekst = "Du møtte alle sammen! Når vi møter hverandre, slutter ikke historien.";
+          visKort(`<div class="merke spill">🎮 DIN TUR!</div><h1>Du møtte alle! ❤️</h1><p>${tekst}</p>`,
+            [{ tekst: "VIDERE ▶", fn: () => { skjulKort(); ferdigCb(); } }], tekst); } }
+      FOLK.forEach(f => f.hopp = Math.max(0, f.hopp - dt));
+      hjerter.forEach(h => { h.liv -= dt; h.y -= 120 * dt; }); hjerter = hjerter.filter(h => h.liv > 0);
+    },
+    tegn() {
+      scene(); bg("bgHevet");
+      const blåser = hold && tilst === "blås";
+      spr("halvgud", 800, 840, 290);
+      if (tilst === "blås" || tilst === "kort") spr("skjellhorn", 845, 610, 110, { ay: .5, rot: -0.5, flip: true });
+      if (blåser) { ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 8;
+        for (let i = 0; i < 4; i++) { const r = ((t * 260 + i * 90) % 360) + 30; ctx.globalAlpha = 1 - r / 390; ctx.beginPath(); ctx.arc(900, 590, r, -0.7, 0.7); ctx.stroke(); }
+        ctx.globalAlpha = 1; }
+      if (tilst === "folk" || tilst === "fest" || tilst === "slutt") {
+        FOLK.forEach((f, i) => { const k = myk((ft - i * 0.15) / 1.8), fra = f.x < 800 ? SC.x0 - 150 : SC.x1 + 150;
+          const x = lerp(fra, f.x, k), dans = tilst !== "folk" ? Math.abs(Math.sin(t * 6 + i)) * 40 : 0;
+          const h = f.hopp > 0 ? Math.sin(f.hopp / 0.6 * Math.PI) * 60 : 0;
+          spr(f.key, x, 845 - h - dans, 250, { flip: f.x > 800 ? false : false, glod: !f.hilst && ft > 2 && Math.sin(t * 4) > 0 ? "#fff6b0" : null });
+          if (f.hilst) spr("hjerte", x, 845 - 280 - h - dans, 40, { ay: .5 }); });
+      }
+      for (const h of hjerter) spr("hjerte", h.x, h.y, 90, { ay: .5, a: Math.min(1, h.liv) });
+      if (tilst === "fest" || tilst === "slutt") glitter(800, 450, 700, t, 26);
+      if (tilst === "blås") { // måler over hodet
+        ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(650, 470, 300, 24); ctx.fillStyle = "#ffd34d"; ctx.fillRect(650, 470, 300 * blås, 24);
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.strokeRect(650, 470, 300, 24); }
+    },
+  };
+}
+
+/* =====================================================================
+   REKKEFØLGEN I SPILLET
+   ===================================================================== */
+const STEG = [
+  { kap: "Drømmen", bilde: "skaal", lag: FILM.skaal },
+  { lag: FILM.weiwei },
+  { kap: "Til kjempeskjellet", bilde: "baat", lag: () => lagSeiling({ hjem: false }) },
+  { kap: "Inni skjellet", bilde: "bestemor", lag: FILM.skjell },
+  { kap: "Strømfisken", bilde: "stromfisk", lag: FILM.fisk },
+  { kap: "Stormen", bilde: "virvelvind", lag: FILM.storm },
+  { lag: lagOrn },
+  { kap: "Øya under vannet", bilde: "krok", lag: FILM.undervann },
+  { lag: lagHev },
+  { kap: "Skjellhornet", bilde: "skjellhorn", lag: FILM.forbannelse },
+  { lag: lagHorn },
+  { kap: "Hjem", bilde: "weiwei", lag: () => lagSeiling({ hjem: true }) },
+  { lag: FILM.slutt },
+];
+// Hvilke kapitler har film 🎬 og spill 🎮
+const TYPER = STEG.map(s => (s.lag.toString().includes("lagFilm") || Object.values(FILM).includes(s.lag)) ? "🎬" : "🎮");
+
+let aktiv = null, stegNr = -1, pauset = false;
+function kjor(nr) {
+  if (aktiv && aktiv.stopp) aktiv.stopp();
+  stille(); hornAv(); rist = 0; skjulKort(); aksjon.classList.add("skjult"); $("spillMerke").classList.add("skjult");
+  if (nr >= STEG.length) return ferdigSpill();
+  stegNr = nr; DATA.lengst = Math.max(DATA.lengst, nr); DATA.her = nr; lagre();
+  aktiv = STEG[nr].lag();
+  const film = !!aktiv.film;
+  ["filmTopp", "filmBunn"].forEach(id => $(id).classList.toggle("skjult", !film));
+  if (film) $("tekst").textContent = "";
+  aktiv.start(() => kjor(nr + 1));
+}
+function ferdigSpill() {
+  aktiv = null; DATA.ferdig = true; DATA.her = 0; lagre();
+  ["filmTopp", "filmBunn"].forEach(id => $(id).classList.add("skjult"));
+  visKort(`<div class="figurer"><img src="${BILDER.halvgudHopp}" alt=""><img src="${BILDER.weiwei}" alt=""><img src="${BILDER.tatovering}" alt=""></div>
+    <h1>Du klarte hele spillet! 🏆</h1><p>Du er en ekte halvgud, ${NAVN}!</p>`,
+    [{ tekst: "Spill igjen ▶", fn: () => kjor(0) }, { tekst: "Velg kapittel", lett: true, fn: visKapitler }], `Du klarte hele spillet! Du er en ekte halvgud!`);
+}
+function kapittelStart(i) { let s = i; while (s > 0 && !STEG[s].kap) s--; return s; }
+function visKapitler() {
+  let html = `<h1>Velg kapittel</h1><p>🎬 = film &nbsp; 🎮 = du spiller</p><div class="kapitler">`;
+  STEG.forEach((s, i) => { if (!s.kap) return;
+    let j = i + 1; const typer = new Set([TYPER[i]]); while (j < STEG.length && !STEG[j].kap) typer.add(TYPER[j++]);
+    const åpen = i <= DATA.lengst || DATA.ferdig;
+    html += `<button data-i="${i}" ${åpen ? "" : "disabled"}><img src="${BILDER[s.bilde]}" alt="">${s.kap}<span class="t">${[...typer].join(" ")}${åpen ? "" : " 🔒"}</span></button>`; });
+  html += `</div>`;
+  visKort(html, [{ tekst: "Tilbake", lett: true, fn: visMeny }]);
+  $("kort").querySelectorAll(".kapitler button").forEach(b => b.onclick = () => { ac(); fullskjerm(); kjor(+b.dataset.i); });
+}
+function visMeny() {
+  aktiv = null; stegNr = -1;
+  ["filmTopp", "filmBunn"].forEach(id => $(id).classList.add("skjult"));
+  const fortsett = DATA.her > 0 && !DATA.ferdig ? kapittelStart(DATA.her) : 0;
+  const knapper = [{ tekst: fortsett ? "FORTSETT ▶" : "START ▶", fn: () => kjor(fortsett) }];
+  if (fortsett) knapper.push({ tekst: "Start på nytt", lett: true, fn: () => kjor(0) });
+  if (DATA.lengst > 0 || DATA.ferdig) knapper.push({ tekst: "Kapitler", lett: true, fn: visKapitler });
+  visKort(`<div class="figurer"><img src="${BILDER.halvgud}" alt=""><img src="${BILDER.orn}" alt=""><img src="${BILDER.weiwei}" alt=""></div>
+    <h1>Halvguden ${NAVN}</h1><p>Et eventyr på havet, laget av Knut.</p><p>🎬 = film (bare se) &nbsp; 🎮 = du spiller</p>
+    <p class="tast">Spillet går i fullskjerm når du trykker START. Hold inne ⏸ oppe i hjørnet for meny.</p>`, knapper);
+  valgHtml();
+}
+function valgHtml() {
+  $("kort").insertAdjacentHTML("beforeend", `<div class="valg"><label><input type="checkbox" id="vLyd" ${INN.lyd ? "checked" : ""}>Lyd</label>
+    <label><input type="checkbox" id="vLes" ${INN.les ? "checked" : ""}>Les teksten høyt${stemme ? "" : " (ingen norsk stemme funnet)"}</label></div>`);
+  $("vLyd").onchange = e => { INN.lyd = e.target.checked; lagre(); };
+  $("vLes").onchange = e => { INN.les = e.target.checked; if (!INN.les) stille(); lagre(); };
+}
+
+/* ---- Pause: hold inne knappen i 1 sekund (så det ikke skjer ved et uhell) ---- */
+let pauseHold = 0, pauseHolder = false;
+const pk = $("pause");
+pk.addEventListener("pointerdown", e => { e.stopPropagation(); pauseHolder = true; pauseHold = 0; });
+["pointerup", "pointerleave", "pointercancel"].forEach(ev => pk.addEventListener(ev, () => { pauseHolder = false; pauseHold = 0; $("pauseFyll").style.height = "0"; }));
+function apnePause() {
+  if (!aktiv) return;
+  pauset = true; stille(); hornAv(); if (aktiv.opp) aktiv.opp();
+  const var_ = kortApent() ? $("kort").innerHTML : null, varKnapper = var_ ? [...$("kort").querySelectorAll(".knapper button")].map(b => ({ tekst: b.innerHTML, fn: b.onclick })) : null;
+  visKort(`<h1>Pause ⏸</h1><p>Kapittel: ${STEG[kapittelStart(stegNr)].kap}</p>`, [
+    { tekst: "Fortsett ▶", fn: () => { pauset = false; if (var_) { $("kort").innerHTML = var_; $("kort").querySelectorAll(".knapper button").forEach((b, i) => b.onclick = varKnapper[i].fn); } else skjulKort(); } },
+    { tekst: "Start kapitlet på nytt", lett: true, fn: () => { pauset = false; kjor(kapittelStart(stegNr)); } },
+    { tekst: "Kapitler", lett: true, fn: () => { pauset = false; if (aktiv && aktiv.stopp) aktiv.stopp(); aktiv = null; visKapitler(); } },
+    { tekst: "Alle spillene 🏠", lett: true, fn: () => knutApp.hjem() },
+  ]);
+  valgHtml();
+}
+
+/* =====================================================================
+   KONTROLLER
+   ===================================================================== */
+const TASTER = new Set(["Space", "ArrowDown", "ArrowUp", "KeyS", "KeyW", "Enter"]);
+let tastNede = false;
+addEventListener("keydown", e => {
+  if (e.code === "Escape") { if (aktiv && !pauset) apnePause(); return; }
+  if (!TASTER.has(e.code)) return;
+  if (kortApent()) return;   // da styrer knappene
+  e.preventDefault(); if (e.repeat || tastNede) return; tastNede = true; ac();
+  if (aktiv && !pauset && aktiv.ned) aktiv.ned();
+});
+addEventListener("keyup", e => { if (!TASTER.has(e.code)) return; tastNede = false; if (aktiv && aktiv.opp) aktiv.opp(); });
+cv.addEventListener("pointerdown", e => { ac(); if (aktiv && !pauset && !kortApent() && aktiv.ned) aktiv.ned(e.clientX, e.clientY); });
+for (const el of [$("filmBunn")]) el.addEventListener("pointerdown", () => { if (aktiv && aktiv.film && !pauset) aktiv.ned(); });
+aksjon.addEventListener("pointerdown", e => { e.stopPropagation(); ac(); aksjon.classList.add("trykk"); if (aktiv && !pauset && aktiv.ned) aktiv.ned(); });
+const slipp = () => { aksjon.classList.remove("trykk"); if (aktiv && aktiv.opp) aktiv.opp(); };
+addEventListener("pointerup", slipp); addEventListener("pointercancel", slipp);
+addEventListener("blur", () => { slipp(); hornAv(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { slipp(); hornAv(); stille(); } });
+$("hoppOver").onclick = e => { e.stopPropagation(); if (aktiv && aktiv.film) aktiv.hoppOver(); };
+
+/* =====================================================================
+   HOVEDLØKKE
+   ===================================================================== */
+let forrige = performance.now();
+function loop(n) {
+  const dt = Math.min(0.05, (n - forrige) / 1000); forrige = n;
+  if (pauseHolder) { pauseHold += dt; $("pauseFyll").style.height = Math.min(100, pauseHold * 100) + "%"; if (pauseHold >= 1) { pauseHolder = false; pauseHold = 0; $("pauseFyll").style.height = "0"; apnePause(); } }
+  skjerm(); ctx.fillStyle = "#0b3d66"; ctx.fillRect(0, 0, W, H);
+  if (aktiv && !aktiv.film) oppsett(false);
+  if (aktiv) { if (!pauset) aktiv.oppdater(dt); aktiv.tegn(); }
+  else { oppsett(false); scene(); bg("bgStrand"); spr("halvgud", 800, 810 + bob(n / 1000), 300); }
+  requestAnimationFrame(loop);
+}
+visMeny();
+requestAnimationFrame(loop);
+</script>
+</body></html>

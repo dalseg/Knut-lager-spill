@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Kokken Knut</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../felles/ikoner/ikon-192.png">
+<link rel="apple-touch-icon" href="../felles/ikoner/ikon-180.png">
+<script src="../felles/app.js"></script>
+<meta name="description" content="Et 3D-matlagingsspill for barn der den lille kokken Knut plukker sopp, sår og høster grønnsaker og korn, jakter, melker kuer og lager supper, middager og dessert til gjestene i restauranten sin. Man tjener mynter, kjøper nye ingredienser, maskiner og medhjelpere og fyller oppskriftsboka med stjerner. Spilles med Xbox-kontroll, tastatur eller berøring.">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ff;font-family:"Trebuchet MS",Verdana,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#spill{position:fixed;inset:0}
+#spill canvas{display:block}
+#lag{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lapp{position:absolute;width:max-content;transform:translate(-50%,-100%);white-space:nowrap;text-align:center;pointer-events:none}
+.kasse{background:rgba(255,255,255,.85);border:2px solid #6b4a2b;border-radius:10px;padding:0 5px;font-size:15px;font-weight:bold;color:#4a2d10}
+.kasse.tom{opacity:.55}
+.stasjon{background:rgba(255,255,255,.9);border:2px solid #555;border-radius:10px;padding:1px 5px;font-size:15px}
+.stasjon.ferdig{border-color:#2a9d2a;box-shadow:0 0 8px #3c3}
+.stasjon.fare{border-color:#e33;animation:blink .4s infinite alternate}
+.stasjon.svidd{border-color:#222;background:#999}
+@keyframes blink{to{background:#fbb}}
+.bar{height:6px;background:#ddd;border-radius:3px;margin-top:2px;overflow:hidden;min-width:44px}
+.bar>i{display:block;height:100%;background:#f90}
+.boble{background:#fff;border:3px solid #333;border-radius:16px;padding:3px 8px;font-size:22px;position:relative}
+.boble:after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top-color:#333}
+.boble .opp{font-size:13px;color:#555;display:block}
+.boble .bar{margin-top:3px;width:64px;margin-left:auto;margin-right:auto}
+.boble>.ikon{font-size:30px}
+.boble.vip{border-color:#d4a000;background:#fff8d0}
+.snakk{background:#fff;border:2px solid #333;border-radius:12px;padding:3px 8px;font-size:15px;max-width:240px;white-space:normal;font-weight:bold}
+.flyt{position:absolute;transform:translate(-50%,-50%);font-size:22px;font-weight:bold;color:#fff;text-shadow:0 0 4px #000,0 2px 0 #000;pointer-events:none;transition:transform 1.2s ease-out,opacity 1.2s;white-space:nowrap}
+.skilt{background:rgba(60,40,20,.85);color:#fff;border-radius:8px;padding:2px 8px;font-size:14px}
+.ikon{display:inline-block;position:relative;line-height:1;font-style:normal}
+.ikon img{width:1.5em;height:1.5em;object-fit:contain;vertical-align:middle}
+.uii{width:1.25em;height:1.25em;object-fit:contain;vertical-align:-.25em}
+.vare .ve img{width:48px;height:48px;object-fit:contain}
+#tittel{width:100%;border-radius:14px;display:block;margin-bottom:6px}
+.ikon .bd{position:absolute;right:-.35em;bottom:-.2em;font-size:.55em}
+.ikon .bd2{position:absolute;left:-.35em;bottom:-.2em;font-size:.55em}
+.ikon .bd3{position:absolute;left:30%;top:-.35em;font-size:.5em}
+.brun{filter:sepia(1) saturate(1.4) hue-rotate(-15deg) brightness(.85)}
+#hud{position:fixed;left:8px;top:8px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none;max-width:calc(100% - 16px)}
+.hb{background:rgba(255,255,255,.92);border:3px solid #6b4a2b;border-radius:14px;padding:3px 10px;font-size:20px;font-weight:bold;color:#4a2d10;pointer-events:auto}
+#hendene{min-width:60px}
+#lyd{cursor:pointer}
+#hint{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(255,250,230,.95);border:3px solid #e08a00;border-radius:18px;padding:6px 16px;font-size:20px;font-weight:bold;color:#5a3000;max-width:92%;text-align:center;pointer-events:none}
+#prompt{position:fixed;left:50%;bottom:62px;transform:translateX(-50%);background:rgba(30,30,30,.8);color:#fff;border-radius:12px;padding:4px 12px;font-size:17px;pointer-events:none;white-space:nowrap}
+.knapp{display:inline-block;width:1.4em;height:1.4em;line-height:1.4em;border-radius:50%;text-align:center;font-weight:bold;color:#fff;font-size:.85em;margin-right:4px}
+.kA{background:#3a3}.kB{background:#d33}.kX{background:#36c}.kY{background:#db0;color:#333}
+#meldning{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);background:#fff;border:4px solid #e08a00;border-radius:20px;padding:10px 20px;font-size:clamp(17px,4.6vw,28px);max-width:86vw;width:max-content;font-weight:bold;color:#5a3000;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s}
+#meldning.vis{opacity:1}
+.skjerm{position:fixed;inset:0;background:rgba(40,25,10,.6);display:flex;align-items:center;justify-content:center;z-index:10}
+.skjerm[hidden]{display:none}
+.kort{background:#fff8e8;border:5px solid #6b4a2b;border-radius:24px;padding:16px 22px;max-width:min(760px,95vw);max-height:92vh;overflow:auto;color:#3a2000}
+.kort h1{margin:.1em 0;font-size:46px;color:#d0451b;text-align:center;text-shadow:2px 2px 0 #ffd27a}
+.kort h2{margin:.3em 0;font-size:24px}
+.stor{display:block;width:100%;margin:8px 0;padding:12px;font-size:24px;font-weight:bold;border-radius:16px;border:3px solid #6b4a2b;background:#ffd27a;color:#3a2000;cursor:pointer;font-family:inherit}
+.stor.valgt,.stor:hover{background:#ffb347}
+.faner{display:flex;gap:8px;margin-bottom:8px}
+.fane{flex:1;padding:8px;font-size:22px;font-weight:bold;border-radius:12px;border:3px solid #6b4a2b;background:#eee;cursor:pointer;font-family:inherit}
+.fane.aktiv{background:#ffd27a}
+.vare{display:flex;align-items:center;gap:10px;padding:8px;border:3px solid #d8c09a;border-radius:14px;margin:6px 0;background:#fff;cursor:pointer}
+.vare.valgt{border-color:#e08a00;background:#fff1cf;box-shadow:0 0 0 3px #ffb347}
+.vare .ve{font-size:34px;width:48px;text-align:center}
+.vare .vt{flex:1}
+.vare .vn{font-size:20px;font-weight:bold}
+.vare .vb{font-size:14px;color:#6a5030}
+.vare .vp{font-size:20px;font-weight:bold;white-space:nowrap}
+.vare.dyr .vp{color:#b33}
+.vare.kjopt{opacity:.6}
+.kat{font-size:16px;font-weight:bold;color:#8a6a40;margin:10px 0 2px}
+.bok{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.side{border:3px solid #d8c09a;border-radius:14px;padding:6px;text-align:center;background:#fff}
+.side .se{font-size:40px}
+.side .sn{font-weight:bold;font-size:15px}
+.side .si{font-size:20px}
+.side.ukjent{background:#eee;color:#999}
+.side.last{opacity:.4}
+.hjelp{font-size:15px;line-height:1.5}
+#touch{position:fixed;inset:0;pointer-events:none;z-index:5}
+#touch[hidden]{display:none}
+#stikke{position:absolute;left:16px;bottom:16px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.25);border:3px solid rgba(255,255,255,.6);pointer-events:auto}
+#stikke i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.8)}
+.tk{position:absolute;width:76px;height:76px;border-radius:50%;font-size:30px;font-weight:bold;color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:auto;border:3px solid rgba(255,255,255,.8);opacity:.85}
+#tA{right:16px;bottom:16px;background:#3a3;width:84px;height:84px}
+#tB{right:110px;bottom:20px;background:#d33;width:58px;height:58px;font-size:24px}
+#tX{right:26px;bottom:112px;background:#36c;width:62px;height:62px;font-size:26px}
+.tk.av{display:none}
+#tX img{width:40px;height:40px}
+body.touch #hint{bottom:auto;font-size:16px;padding:4px 12px}
+body.touch #prompt{bottom:160px;font-size:15px}
+@media (max-width:600px){ .hb{font-size:15px;padding:2px 7px;border-width:2px} #hud{gap:5px;left:5px;top:5px} }
+#butikkKnapp{cursor:pointer}
+</style>
+</head>
+<body>
+<div id="spill"></div>
+<div id="lag"></div>
+<div id="hud">
+  <div class="hb" id="mynter">🪙 0</div>
+  <div class="hb" id="stjerner">⭐ 0/18</div>
+  <div class="hb" id="uke">Uke 1</div>
+  <div class="hb" id="kurv">🧺</div>
+  <div class="hb" id="hendene">✋</div>
+  <div class="hb" id="butikkKnapp">🛒</div>
+  <div class="hb" id="lyd">🔊</div>
+</div>
+<div id="prompt" hidden></div>
+<div id="hint"></div>
+<div id="meldning"></div>
+<div id="touch" hidden>
+  <div id="stikke"><i></i></div>
+  <div class="tk" id="tA">A</div>
+  <div class="tk" id="tB">B</div>
+  <div class="tk" id="tX">🏹</div>
+</div>
+
+<div class="skjerm" id="start">
+  <div class="kort">
+    <div id="tittelPlass"></div><h1>👦🍳 Kokken Knut</h1>
+    <p style="text-align:center;font-size:20px;margin:0 0 8px">Plukk, så, høst og jakt. Lag mat, server gjestene og bygg den beste restauranten!</p>
+    <button class="stor" id="bFortsett">▶ Spill</button>
+    <button class="stor" id="bNytt">✨ Nytt spill</button>
+    <div class="hjelp">
+      <b>Xbox-kontroll:</b> venstre stikke = gå · <span class="knapp kA">A</span> ta / legg / kutt / gi · <span class="knapp kB">B</span> slipp det du holder · <span class="knapp kX">X</span> skyt med pil og bue · <span class="knapp kY">Y</span> butikk og oppskriftsbok<br>
+      <b>Tastatur:</b> piltaster / WASD = gå · Mellomrom eller E = A · Q = B · F = skyt · Tab eller M = butikk<br>
+      <b>Mobil og nettbrett:</b> stikka nede til venstre, A nede til høyre. B (slipp) og pil og bue dukker opp når de trengs. 🛒 oppe er butikken.
+    </div>
+  </div>
+</div>
+
+<div class="skjerm" id="meny" hidden>
+  <div class="kort" style="width:min(760px,95vw)">
+    <div class="faner"><button class="fane" id="fButikk">🛒 Butikk</button><button class="fane" id="fBok">📖 Oppskrifter</button><button class="fane" id="fLukk" style="flex:0 0 70px">✖</button></div>
+    <div id="menyInnhold"></div>
+  </div>
+</div>
+
+<div class="skjerm" id="finale" hidden>
+  <div class="kort" style="text-align:center">
+    <h1>⭐⭐⭐⭐⭐</h1>
+    <h2 style="font-size:32px">Stjernerestaurant!</h2>
+    <p style="font-size:20px">Kokken Knut har funnet alle oppskriftene og har den største restauranten i hele landet. Kongen sier det er den beste maten han har smakt!</p>
+    <button class="stor" id="bFinale">Fortsett å lage mat</button>
+  </div>
+</div>
+
+<script src="bilder.js"></script>
+<script type="module">
+import * as THREE from './three.module.min.js';
+
+// ---------- Bilder fra Gemini (fylles inn senere). nokkel -> url ----------
+const BILDER = window.BILDER || {};
+const FORH = window.BILDER_FORHOLD || {};
+const imgTag=(k,cls='uii')=>BILDER[k]?`<img class="${cls}" src="${BILDER[k]}">`:'';
+const EMOJI_BILDE={'🪙':'ui-mynt','⭐':'ui-stjerne','🧺':'ui-kurv','📖':'ui-bok','🛒':'ui-butikk','🗑️':'ui-soppel','📅':'ui-kalender','🏹':'ui-pilbue','🏆':'ui-trofe','🏠':'ui-restaurant'};
+function medBilder(t){ if(typeof t!=='string') return t; for(const e in EMOJI_BILDE) if(BILDER[EMOJI_BILDE[e]]) t=t.split(e).join(imgTag(EMOJI_BILDE[e])); return t; }
+
+// ---------- Ting ----------
+const I = {
+  sopp:{n:'Sopp',e:'🍄',f:'brun',c:0x9a6b3f,s:'sopp',t:'raa'},
+  giftsopp:{n:'Giftsopp',e:'🍄',b:['☠️'],c:0xe02020,s:'sopp',t:'raa',gift:1},
+  gulrot:{n:'Gulrot',e:'🥕',c:0xff8a1e,s:'gulrot',t:'raa'},
+  potet:{n:'Potet',e:'🥔',c:0xb88a50,s:'ball',t:'raa'},
+  korn:{n:'Korn',e:'🌾',c:0xe8c040,s:'korn',t:'raa'},
+  egg:{n:'Egg',e:'🥚',c:0xfaf4e8,s:'egg',t:'raa'},
+  melk:{n:'Melk',e:'🥛',c:0xffffff,s:'flaske',t:'raa'},
+  baer:{n:'Bær',e:'🫐',c:0x3a3ab0,s:'baer',t:'raa'},
+  kjott:{n:'Kjøtt',e:'🍖',c:0xc03030,s:'kjott',t:'raa'},
+  soppbiter:{n:'Soppbiter',e:'🍄',f:'brun',b:['🔪'],c:0x9a6b3f,s:'biter',t:'del'},
+  gulrotbiter:{n:'Gulrotbiter',e:'🥕',b:['🔪'],c:0xff8a1e,s:'biter',t:'del'},
+  skrelpotet:{n:'Skrelt potet',e:'🥔',b:['✨'],c:0xf3e3a0,s:'ball',t:'del'},
+  biff:{n:'Biff',e:'🥩',c:0xd04848,s:'flat',t:'del'},
+  giftbiter:{n:'Giftsopp-biter',e:'🍄',b:['☠️'],b2:'🔪',c:0xe02020,s:'biter',t:'del',gift:1},
+  mel:{n:'Mel',e:'🍚',c:0xffffff,s:'sekk',t:'del'},
+  pasta:{n:'Rå pasta',e:'🍜',c:0xf3d36a,s:'biter',t:'del'},
+  stektsopp:{n:'Stekt sopp',e:'🍳',b:['🍄'],c:0x7a4b20,s:'tallerken',t:'rett',p:5},
+  soppsuppe:{n:'Soppsuppe',e:'🍲',b:['🍄'],c:0xa07850,s:'skal',t:'rett',p:6,suppe:1},
+  gulrotsuppe:{n:'Gulrotsuppe',e:'🍲',b:['🥕'],c:0xff9a30,s:'skal',t:'rett',p:7,suppe:1},
+  gulrotsoppsuppe:{n:'Gulrot- og soppsuppe',e:'🍲',b:['🥕'],b2:'🍄',c:0xd08840,s:'skal',t:'rett',p:9,suppe:1},
+  kokpotet:{n:'Kokte poteter',e:'🥔',b:['♨️'],c:0xf3e3a0,s:'tallerken',t:'rett',p:6},
+  potetsoppsuppe:{n:'Potet- og soppsuppe',e:'🍲',b:['🥔'],b2:'🍄',c:0xc8a878,s:'skal',t:'rett',p:9,suppe:1},
+  grsuppe:{n:'Grønnsakssuppe',e:'🍲',b:['🥕'],b2:'🥔',c:0xe8b060,s:'skal',t:'rett',p:10,suppe:1},
+  stektbiff:{n:'Stekt biff',e:'🥩',b:['🔥'],c:0x7a3010,s:'tallerken',t:'rett',p:10},
+  biffpotet:{n:'Biff med poteter',e:'🍽️',b:['🥩'],b2:'🥔',c:0x8a4020,s:'tallerken',t:'rett',p:16},
+  biffmiddag:{n:'Stor middag',e:'🍽️',b:['🥩'],b2:'🥔',b3:'🥕',c:0x9a5020,s:'tallerken',t:'rett',p:20},
+  speilegg:{n:'Speilegg',e:'🍳',c:0xffe060,s:'tallerken',t:'rett',p:6},
+  koktpasta:{n:'Pasta',e:'🍝',c:0xf3d36a,s:'tallerken',t:'rett',p:8},
+  soppasta:{n:'Pasta med sopp',e:'🍝',b:['🍄'],c:0xc09050,s:'tallerken',t:'rett',p:16},
+  kjottpasta:{n:'Pasta med biff',e:'🍝',b:['🥩'],c:0xa05030,s:'tallerken',t:'rett',p:18},
+  kake:{n:'Kake',e:'🎂',c:0xfff0c0,s:'kake',t:'dessert',p:14},
+  baerkake:{n:'Bærkake',e:'🍰',b:['🫐'],c:0xe05080,s:'kake',t:'dessert',p:18},
+  iskrem:{n:'Iskrem',e:'🍨',c:0xfffaf0,s:'is',t:'dessert',p:9},
+  baeris:{n:'Bæris',e:'🍧',b:['🫐'],c:0xff80b0,s:'is',t:'dessert',p:12},
+  svidd:{n:'Svidd mat',e:'🔥',b:['⬛'],c:0x222222,s:'tallerken',t:'svidd'},
+  rar:{n:'Rar mat',e:'🤢',c:0x88aa44,s:'tallerken',t:'rar'},
+  giftsuppe:{n:'Giftsuppe',e:'🍲',b:['☠️'],c:0x80c040,s:'skal',t:'gift',gift:1,suppe:1},
+};
+const RETTER = Object.keys(I).filter(k=>I[k].t==='rett'||I[k].t==='dessert');
+const NIVA_RETTER = [
+  ['soppsuppe','stektsopp'],
+  ['gulrotsuppe','gulrotsoppsuppe'],
+  ['kokpotet','potetsoppsuppe','grsuppe'],
+  ['stektbiff','biffpotet','biffmiddag'],
+  ['speilegg','koktpasta','soppasta','kjottpasta'],
+  ['kake','baerkake','iskrem','baeris'],
+];
+const NIVA_RAA = [['sopp','giftsopp'],['gulrot'],['potet'],['kjott'],['korn','egg'],['melk','baer']];
+function nivaFor(k){ for(let i=0;i<NIVA_RETTER.length;i++) if(NIVA_RETTER[i].includes(k)) return i; return 0; }
+
+function ikon(k){
+  const d=I[k]; if(!d) return '';
+  if(BILDER['ikon-'+k]) return `<span class="ikon"><img src="${BILDER['ikon-'+k]}"></span>`;
+  let h=`<span class="ikon"><span class="${d.f||''}">${d.e}</span>`;
+  if(d.b) h+=`<span class="bd">${d.b[0]}</span>`;
+  if(d.b2) h+=`<span class="bd2">${d.b2}</span>`;
+  if(d.b3) h+=`<span class="bd3">${d.b3}</span>`;
+  return h+'</span>';
+}
+
+// ---------- Oppskrifter ----------
+const BRETT = {sopp:'soppbiter',gulrot:'gulrotbiter',potet:'skrelpotet',kjott:'biff',giftsopp:'giftbiter'};
+const KOMBI = {
+  gryte:{'soppbiter':'soppsuppe','gulrotbiter':'gulrotsuppe','gulrotbiter+soppbiter':'gulrotsoppsuppe','skrelpotet':'kokpotet','skrelpotet+soppbiter':'potetsoppsuppe','gulrotbiter+skrelpotet':'grsuppe','pasta':'koktpasta'},
+  panne:{'soppbiter':'stektsopp','biff':'stektbiff','egg':'speilegg'},
+  ovn:{'egg+mel+melk':'kake','baer+egg+mel+melk':'baerkake'},
+  is:{'melk':'iskrem','baer+melk':'baeris'},
+  benk:{'kokpotet+stektbiff':'biffpotet','gulrotbiter+kokpotet+stektbiff':'biffmiddag','koktpasta+stektsopp':'soppasta','koktpasta+stektbiff':'kjottpasta'},
+  pastamaskin:{'egg+mel':'pasta'},
+  kvern:{'korn':'mel'},
+};
+const nkl = arr => arr.slice().sort().join('+');
+for(const st in KOMBI){ const o={}; for(const k in KOMBI[st]) o[nkl(k.split('+'))]=KOMBI[st][k]; KOMBI[st]=o; }
+// produksjon: ting -> {st, inn}
+const PROD = {};
+for(const r in BRETT) PROD[BRETT[r]]={st:'brett',inn:[r]};
+for(const st in KOMBI) for(const k in KOMBI[st]) if(!PROD[KOMBI[st][k]]) PROD[KOMBI[st][k]]={st,inn:k.split('+')};
+
+const STT = {
+  brett:{n:'Skjærebrett',maks:1,hakk:5},
+  gryte:{n:'Gryte',maks:3,tid:6,brenn:14},
+  panne:{n:'Stekepanne',maks:1,tid:5,brenn:12},
+  ovn:{n:'Ovnen',maks:4,tid:7,brenn:16},
+  is:{n:'Ismaskinen',maks:2,tid:4},
+  benk:{n:'Tallerken-benken',maks:3,tid:0},
+  pastamaskin:{n:'Pastamaskinen',maks:2,tid:3},
+  kvern:{n:'Kverna',maks:1,tid:3},
+};
+function godtar(st,k){
+  const t=I[k].t;
+  switch(st){
+    case 'brett': return k in BRETT;
+    case 'gryte': return t==='raa'||t==='del';
+    case 'panne': return ['soppbiter','biff','egg','giftbiter','gulrotbiter','skrelpotet','sopp','kjott'].includes(k);
+    case 'ovn': return t==='raa'||t==='del';
+    case 'is': return ['melk','baer','egg'].includes(k);
+    case 'benk': return t==='rett'||t==='del'||t==='dessert';
+    case 'pastamaskin': return ['mel','egg'].includes(k);
+    case 'kvern': return k==='korn';
+  }
+  return false;
+}
+function resultat(st,inn){
+  if(st==='benk'){ if(inn.length===1) return inn[0]; return KOMBI.benk[nkl(inn)]||'rar'; }
+  if(inn.some(k=>I[k].gift)) return st==='gryte'?'giftsuppe':'rar';
+  return (KOMBI[st]&&KOMBI[st][nkl(inn)])||'rar';
+}
+// Starter maskinen av seg selv? (når innholdet er en ekte oppskrift eller fullt)
+function skalStarte(st,inn){
+  const r=(KOMBI[st]||{})[nkl(inn)];
+  if(r) return true;
+  if(inn.length>=STT[st].maks) return true;
+  if(st==='gryte'||st==='panne') return true;
+  return false;
+}
+
+// ---------- Tilstand ----------
+const LAGRE='kokkenknut-v1';
+const NY = ()=>({mynter:10,niva:0,lokaler:1,eie:{},bok:{},kasser:{},uke:1,ukeT:0,servert:0,finale:false,slitne:false,giftVarsel:false,hjelp:{}});
+let S = NY();
+try{ const l=JSON.parse(localStorage.getItem(LAGRE)); if(l) S=Object.assign(NY(),l); }catch(e){}
+function lagre(){ try{localStorage.setItem(LAGRE,JSON.stringify(S));}catch(e){} }
+const KAPASITET=()=>[10,10,20,40][S.lokaler];
+const KURVMAKS=()=>[6,6,10,15][S.lokaler];
+const UKE_LENGDE=240;
+
+// ---------- Lyd ----------
+let AC=null, lydPaa=true;
+function blipp(f=600,d=.08,type='square',vol=.06,glid=0){
+  if(!lydPaa) return; try{
+  AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.frequency.value=f;
+  if(glid) o.frequency.exponentialRampToValueAtTime(glid,AC.currentTime+d);
+  g.gain.value=vol; g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);
+  o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime+d);}catch(e){}
+}
+const LYD={
+  plukk:()=>blipp(880,.08,'triangle',.08,1320),
+  legg:()=>blipp(440,.07,'triangle',.08),
+  hakk:()=>blipp(180+Math.random()*60,.05,'square',.05),
+  mynt:()=>{blipp(1200,.08,'square',.05);setTimeout(()=>blipp(1600,.12,'square',.05),80)},
+  stjerne:()=>{[660,880,1100,1320].forEach((f,i)=>setTimeout(()=>blipp(f,.15,'triangle',.08),i*90))},
+  nei:()=>blipp(160,.2,'sawtooth',.05),
+  ferdig:()=>{blipp(990,.1,'sine',.1);setTimeout(()=>blipp(1320,.15,'sine',.1),100)},
+  pil:()=>blipp(500,.15,'sawtooth',.04,120),
+  treff:()=>blipp(220,.15,'square',.07,80),
+  aesj:()=>blipp(300,.35,'sawtooth',.06,90),
+};
+let stemme=null;
+function finnStemme(){ const v=speechSynthesis.getVoices(); stemme=v.find(x=>/^(nb|no|nn)/i.test(x.lang))||null; }
+if(window.speechSynthesis){ finnStemme(); speechSynthesis.onvoiceschanged=finnStemme; }
+let sistSagt='', sistSagtT=0;
+function si(t){
+  if(!lydPaa||!window.speechSynthesis||!stemme) return;
+  const ren=t.replace(/<[^>]+>/g,'').replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]/gu,'').trim();
+  if(!ren||ren===sistSagt&&performance.now()-sistSagtT<8000) return;
+  sistSagt=ren; sistSagtT=performance.now();
+  speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(ren); u.voice=stemme; u.lang=stemme.lang; u.rate=1; speechSynthesis.speak(u);
+}
+
+// ---------- Three ----------
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+document.getElementById('spill').appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8fd0ff);
+scene.fog=new THREE.Fog(0x8fd0ff,55,110);
+const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.5,200);
+scene.add(new THREE.HemisphereLight(0xffffff,0x7a9a50,1.6));
+const sol=new THREE.DirectionalLight(0xffffff,1.6); sol.position.set(-20,40,20); scene.add(sol);
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
+
+const matCache={};
+const M=c=>matCache[c]||(matCache[c]=new THREE.MeshLambertMaterial({color:c}));
+const G={
+  boks:new THREE.BoxGeometry(1,1,1),
+  syl:new THREE.CylinderGeometry(.5,.5,1,16),
+  kule:new THREE.SphereGeometry(.5,16,12),
+  kjegle:new THREE.ConeGeometry(.5,1,12),
+  halv:new THREE.SphereGeometry(.5,16,8,0,Math.PI*2,0,Math.PI/2),
+};
+function mesh(g,c,sx=1,sy=1,sz=1,x=0,y=0,z=0){ const m=new THREE.Mesh(G[g],M(c)); m.scale.set(sx,sy,sz); m.position.set(x,y,z); return m; }
+function gruppe(...b){ const g=new THREE.Group(); b.forEach(x=>g.add(x)); return g; }
+const texLoader=new THREE.TextureLoader();
+const texCache={};
+function bildeTex(url){ if(texCache[url]) return texCache[url]; const t=texLoader.load(url); t.colorSpace=THREE.SRGBColorSpace; texCache[url]=t; return t; }
+function sprite(k,h,y){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:bildeTex(BILDER[k]),alphaTest:.35})); const f=FORH[k]||1; sp.scale.set(h*f,h,1); sp.position.y=y??h/2; sp.userData={h,k}; return sp; }
+function byttSprite(sp,k){ if(!sp||!BILDER[k]||sp.userData.k===k) return; sp.material.map=bildeTex(BILDER[k]); sp.material.needsUpdate=true; const h=sp.userData.h; sp.scale.set(h*(FORH[k]||1)*Math.sign(sp.scale.x||1),h,1); sp.userData.k=k; }
+
+// Bakken
+function bakke(x,z,w,d,c,y=0,tekstur){
+  const mat=new THREE.MeshLambertMaterial({color:tekstur&&BILDER[tekstur]?0xffffff:c});
+  if(tekstur&&BILDER[tekstur]){ const t=bildeTex(BILDER[tekstur]); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(w/6,d/6); mat.map=t; }
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat); m.rotation.x=-Math.PI/2; m.position.set(x,y,z); scene.add(m); return m;
+}
+bakke(0,0,220,220,0x7cc850,0,'tekstur-gress');
+
+// ---------- Kollisjon ----------
+const hinder=[]; // {x0,x1,z0,z1} eller {x,z,r}
+function hBoks(x,z,w,d){ hinder.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2}); }
+function hSirkel(x,z,r){ hinder.push({x,z,r}); }
+function kolliser(p,r){
+  for(const h of hinder){
+    if(h.aktiv===false) continue;
+    if(h.r!==undefined){ const dx=p.x-h.x,dz=p.z-h.z,d=Math.hypot(dx,dz),m=r+h.r; if(d<m&&d>1e-4){p.x=h.x+dx/d*m;p.z=h.z+dz/d*m;} }
+    else{ const cx=Math.max(h.x0,Math.min(p.x,h.x1)),cz=Math.max(h.z0,Math.min(p.z,h.z1)); const dx=p.x-cx,dz=p.z-cz,d=Math.hypot(dx,dz);
+      if(d<r){ if(d>1e-4){p.x=cx+dx/d*r;p.z=cz+dz/d*r;} else { // inni boksen
+        const l=[p.x-h.x0,h.x1-p.x,p.z-h.z0,h.z1-p.z],mi=Math.min(...l);
+        if(mi===l[0])p.x=h.x0-r; else if(mi===l[1])p.x=h.x1+r; else if(mi===l[2])p.z=h.z0-r; else p.z=h.z1+r; } } }
+  }
+  p.x=Math.max(-60,Math.min(60,p.x)); p.z=Math.max(-58,Math.min(40,p.z));
+}
+
+// ---------- Etiketter (HTML over 3D) ----------
+const lag=document.getElementById('lag');
+const etiketter=[];
+function etikett(cls,obj,hoyde=1.5){ const d=document.createElement('div'); d.className='lapp '+cls; lag.appendChild(d); const e={d,obj,hoyde,synlig:true,html:''}; etiketter.push(e); return e; }
+function settHtml(e,h){ if(e.html!==h){e.html=h;e.d.innerHTML=h;} }
+function fjernEtikett(e){ e.d.remove(); const i=etiketter.indexOf(e); if(i>=0) etiketter.splice(i,1); }
+const _v=new THREE.Vector3();
+function oppdaterEtiketter(){
+  for(const e of etiketter){
+    if(!e.synlig||(e.obj.visible===false)){ e.d.style.display='none'; continue; }
+    const p=e.obj.position||e.obj; _v.set(p.x,(p.y||0)+e.hoyde,p.z).project(camera);
+    if(_v.z>1||Math.abs(_v.x)>1.2||Math.abs(_v.y)>1.2){ e.d.style.display='none'; continue; }
+    e.d.style.display=''; e.d.style.left=((_v.x+1)/2*innerWidth)+'px'; e.d.style.top=((1-_v.y)/2*innerHeight)+'px';
+  }
+}
+function flyt(tekst,pos,farge){
+  _v.set(pos.x,(pos.y||0)+2,pos.z).project(camera);
+  const d=document.createElement('div'); d.className='flyt'; d.innerHTML=medBilder(tekst); if(farge) d.style.color=farge;
+  d.style.left=((_v.x+1)/2*innerWidth)+'px'; d.style.top=((1-_v.y)/2*innerHeight)+'px'; document.body.appendChild(d);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.transform='translate(-50%,-180%)';d.style.opacity='0';}));
+  setTimeout(()=>d.remove(),1300);
+}
+let meldTimer=0;
+function meld(t,sek=2.5,snakk=true){ const m=document.getElementById('meldning'); m.innerHTML=medBilder(t); m.classList.add('vis'); meldTimer=sek; if(snakk) si(t); }
+
+// ---------- Figurer ----------
+function lagFigur(o){
+  const g=new THREE.Group();
+  const b1=mesh('boks',o.bukse||0x3060c0,.22,.6,.25,-.14,.3,0), b2=mesh('boks',o.bukse||0x3060c0,.22,.6,.25,.14,.3,0);
+  const kropp=mesh('syl',o.kropp,.7,.75,.5,0,.95,0);
+  const a1=mesh('boks',o.arm||o.kropp,.18,.6,.18,-.45,.95,0), a2=mesh('boks',o.arm||o.kropp,.18,.6,.18,.45,.95,0);
+  const hode=mesh('kule',o.hud||0xffd7b5,.62,.62,.62,0,1.62,0);
+  const oy1=mesh('kule',0x222222,.09,.11,.05,-.12,1.68,.29), oy2=mesh('kule',0x222222,.09,.11,.05,.12,1.68,.29);
+  g.add(b1,b2,kropp,a1,a2,hode,oy1,oy2);
+  if(o.har) g.add(mesh('halv',o.har,.66,.5,.66,0,1.7,-.02));
+  if(o.kokkelue){ g.add(mesh('syl',0xffffff,.5,.35,.5,0,2.05,0), mesh('kule',0xffffff,.7,.4,.7,0,2.28,0)); }
+  if(o.krone){ g.add(mesh('syl',0xffcc00,.5,.25,.5,0,2.0,0)); for(let i=0;i<5;i++){const a=i/5*Math.PI*2; g.add(mesh('kjegle',0xffcc00,.12,.22,.12,Math.sin(a)*.22,2.2,Math.cos(a)*.22));} }
+  if(o.hatt) g.add(mesh('syl',o.hatt,.75,.1,.75,0,1.92,0), mesh('syl',o.hatt,.45,.25,.45,0,2.05,0));
+  if(o.skjerf) g.add(mesh('syl',o.skjerf,.5,.12,.4,0,1.35,.05));
+  const skygge=new THREE.Mesh(new THREE.CircleGeometry(.5,16),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.2}));
+  skygge.rotation.x=-Math.PI/2; skygge.position.y=.02; g.add(skygge);
+  g.userData={b1,b2,a1,a2,kropp};
+  if(o.bilde&&BILDER[o.bilde]){ // pappfigur
+    g.children.forEach(c=>{ if(c!==skygge) c.visible=false; });
+    const sp=sprite(o.bilde,o.h||2.4); g.add(sp); g.userData.sprite=sp;
+  }
+  return g;
+}
+function animerGange(g,fart,t){
+  const u=g.userData; const s=Math.sin(t*12)*Math.min(1,fart/3)*.6;
+  if(u.b1){ u.b1.rotation.x=s; u.b2.rotation.x=-s; u.a1.rotation.x=-s; u.a2.rotation.x=s; }
+  if(u.sprite) u.sprite.position.y=u.sprite.userData.h/2+Math.abs(Math.sin(t*12))*.12*Math.min(1,fart/3);
+}
+
+// Ting-modeller
+function lagTing(k){
+  const d=I[k], g=new THREE.Group();
+  if(BILDER['ikon-'+k]){ g.add(sprite('ikon-'+k,.75)); return g; }
+  const c=d.c;
+  switch(d.s){
+    case 'sopp': g.add(mesh('syl',0xf5ecd0,.12,.25,.12,0,.12,0), mesh('halv',c,.42,.3,.42,0,.22,0));
+      if(k==='giftsopp') for(let i=0;i<5;i++){const a=i*1.3; g.add(mesh('kule',0xffffff,.07,.05,.07,Math.sin(a)*.12,.33,Math.cos(a)*.12));} break;
+    case 'gulrot': { const m=mesh('kjegle',c,.18,.5,.18,0,.25,0); m.rotation.x=Math.PI; g.add(m, mesh('kjegle',0x2a7a3a,.14,.2,.14,0,.58,0)); break; }
+    case 'korn': g.add(mesh('syl',0xd8b040,.05,.5,.05,0,.25,0), mesh('kule',c,.14,.3,.14,0,.55,0)); break;
+    case 'ball': g.add(mesh('kule',c,.36,.28,.3,0,.15,0)); break;
+    case 'egg': g.add(mesh('kule',c,.24,.32,.24,0,.16,0)); break;
+    case 'flaske': g.add(mesh('syl',c,.2,.42,.2,0,.21,0), mesh('syl',0x3070e0,.12,.08,.12,0,.46,0)); break;
+    case 'baer': g.add(mesh('syl',0xdddddd,.36,.1,.36,0,.05,0), mesh('kule',c,.12,.12,.12,-.07,.14,0), mesh('kule',0xd0304a,.12,.12,.12,.07,.14,.03), mesh('kule',c,.12,.12,.12,0,.16,-.07)); break;
+    case 'kjott': g.add(mesh('kule',c,.4,.25,.3,0,.14,0), mesh('syl',0xf5f0e0,.06,.3,.06,.25,.14,0)); g.children[1].rotation.z=Math.PI/2; break;
+    case 'biter': for(let i=0;i<3;i++) g.add(mesh('syl',c,.15,.06,.15,(i-1)*.13,.05+i%2*.04,(i%2)*.06)); break;
+    case 'flat': g.add(mesh('boks',c,.4,.1,.3,0,.05,0)); break;
+    case 'sekk': g.add(mesh('kule',0xf0f0f0,.35,.4,.3,0,.2,0), mesh('syl',0xc8a060,.12,.06,.12,0,.42,0)); break;
+    case 'skal': g.add(mesh('syl',0xffffff,.5,.2,.5,0,.1,0), mesh('syl',c,.42,.02,.42,0,.21,0)); break;
+    case 'tallerken': g.add(mesh('syl',0xffffff,.6,.05,.6,0,.03,0), mesh('kule',c,.36,.16,.3,0,.1,0)); break;
+    case 'kake': g.add(mesh('syl',0xffffff,.6,.05,.6,0,.03,0), mesh('syl',0xf0c070,.42,.22,.42,0,.17,0), mesh('syl',c,.43,.06,.43,0,.3,0)); break;
+    case 'is': g.add(mesh('syl',0x80c0ff,.3,.15,.3,0,.08,0), mesh('kule',c,.25,.22,.25,-.05,.22,0), mesh('kule',c,.22,.2,.22,.07,.28,0)); break;
+    default: g.add(mesh('boks',c,.3,.3,.3,0,.15,0));
+  }
+  return g;
+}
+
+// ---------- Verden ----------
+const interaktive=[]; // {pos, r, tekst(), kan(), bruk(), aktiv()}
+function inter(o){ o.aktiv=o.aktiv||(()=>true); interaktive.push(o); return o; }
+
+// Restaurantbygget
+const BX0=-16,BX1=16,BZ0=2,BZ1=24,SKILLE=13;
+bakke(0,(BZ0+SKILLE)/2,32,SKILLE-BZ0,0xe8e0d0,.03,'tekstur-kjokkengulv');
+// rutete kjøkkengulv
+if(!BILDER['tekstur-kjokkengulv']) for(let x=BX0;x<BX1;x+=2) for(let z=BZ0;z<SKILLE;z+=2) if(((x+z)/2)%2===0) bakke(x+1,z+1,2,2,0xe9a3a3,.04);
+bakke(0,(SKILLE+BZ1)/2,32,BZ1-SKILLE,0xc89058,.03,'tekstur-restaurantgulv');
+function vegg(x,z,w,d,c=0xfff4dc,h=1.1){ const m=mesh('boks',c,w,h,d,x,h/2,z); scene.add(m); hBoks(x,z,w,d); return m; }
+// nordvegg med dør i midten (x -2.5..2.5)
+vegg((BX0-2.5)/2,BZ0,BX0*-1-2.5,.4); vegg((BX1+2.5)/2,BZ0,BX1-2.5,.4);
+vegg(BX0,(BZ0+BZ1)/2,.4,BZ1-BZ0); vegg(BX1,(BZ0+BZ1)/2,.4,BZ1-BZ0);
+vegg((BX0-2.5)/2,BZ1,BX0*-1-2.5,.4); vegg((BX1+2.5)/2,BZ1,BX1-2.5,.4);
+// disk mellom kjøkken og spisesal
+vegg(-10,SKILLE,12,.6,0xb07040,.9); vegg(10,SKILLE,12,.6,0xb07040,.9);
+// tak-kant med rødt
+for(const [x,z,w,d] of [[0,BZ0,32.4,.5],[0,BZ1,32.4,.5],[BX0,(BZ0+BZ1)/2,.5,22.4],[BX1,(BZ0+BZ1)/2,.5,22.4]]){ if(w>1) { scene.add(mesh('boks',0xd04030,(w-5)/2,.2,d,x-(w+5)/4,1.2,z)); scene.add(mesh('boks',0xd04030,(w-5)/2,.2,d,x+(w+5)/4,1.2,z)); } else scene.add(mesh('boks',0xd04030,w,.2,d,x,1.2,z)); }
+const skilt=etikett('skilt',new THREE.Vector3(0,1,BZ0-.6),1.6); settHtml(skilt,'🍳 Kokken Knuts restaurant');
+const DOR_N=new THREE.Vector3(0,0,BZ0-1.2), DOR_S=new THREE.Vector3(0,0,BZ1+1.5);
+function inneIRestauranten(p){ return p.x>BX0&&p.x<BX1&&p.z>BZ0&&p.z<BZ1; }
+
+// Stier
+bakke(0,-6,4,16,0xe8d8a8,.02,'tekstur-sti'); bakke(-12,-12,24,3,0xe8d8a8,.021,'tekstur-sti'); bakke(12,-10,24,3,0xe8d8a8,.021,'tekstur-sti');
+bakke(18,8,6,3,0xe8d8a8,.021,'tekstur-sti'); bakke(0,30,4,12,0xe8d8a8,.02,'tekstur-sti');
+
+// ---------- Kasser ----------
+const kasser={};
+const KASSE_PLASS={
+  sopp:[-13.5,3.1],giftsopp:[-12,3.1],gulrot:[-10.5,3.1],potet:[-9,3.1],kjott:[-7.5,3.1],korn:[-6,3.1],egg:[-4.5,3.1],
+  soppbiter:[-15.1,4.6],gulrotbiter:[-15.1,6],skrelpotet:[-15.1,7.4],biff:[-15.1,8.8],mel:[-15.1,10.2],melk:[-15.1,11.6],baer:[-13.6,12.3],
+};
+for(const k in KASSE_PLASS){
+  const [x,z]=KASSE_PLASS[k];
+  const g=gruppe(mesh('boks',0xa0703a,1.1,.7,1.1,0,.35,0), mesh('boks',0x6b4a2b,1.15,.08,1.15,0,.7,0));
+  const vis=lagTing(k); vis.position.y=.72; g.add(vis);
+  if(BILDER['ui-kasse']){ g.children[0].visible=false; g.children[1].visible=false; g.add(sprite('ui-kasse',1.05)); vis.position.y=.9; }
+  g.position.set(x,0,z); scene.add(g);
+  const h={x0:x-.55,x1:x+.55,z0:z-.55,z1:z+.55}; hinder.push(h);
+  const e=etikett('kasse',g,1.5);
+  if(S.kasser[k]===undefined) S.kasser[k]=0;
+  kasser[k]={k,g,e,h,pos:g.position,vis};
+  inter({pos:g.position,r:1.1,ting:'kasse',k,
+    aktiv:()=>kasseAktiv(k),
+    tekst:()=>holder? (holder===k?`Legg ${I[k].n.toLowerCase()} tilbake i kassen`:null) : (S.kasser[k]>0?`Ta ${I[k].n.toLowerCase()}`:`Kassen er tom`),
+    bruk:()=>{
+      if(holder===k){ if(S.kasser[k]<KAPASITET()){S.kasser[k]++; settHolder(null); LYD.legg();} else {meld('Kassen er full!');LYD.nei();} return; }
+      if(holder) { meld('Hendene er fulle!',1.5,false); LYD.nei(); return; }
+      if(S.kasser[k]>0){ S.kasser[k]--; settHolder(k); LYD.plukk(); } else { LYD.nei(); meld(`Tomt for ${I[k].n.toLowerCase()}! ${hvorFinnes(k)}`); }
+    }});
+}
+function kasseAktiv(k){
+  const n=NIVA_RAA.findIndex(a=>a.includes(k));
+  if(n>=0) return S.niva>=n;
+  const kn={soppbiter:0,gulrotbiter:1,skrelpotet:2,biff:3,mel:4}[k]; return S.niva>=(kn??0);
+}
+function hvorFinnes(k){
+  return {sopp:'Plukk sopp i skogen.',giftsopp:'',gulrot:'Så og høst gulrøtter på gården.',potet:'Så og høst poteter på gården.',kjott:'Jakt med pil og bue i skogen.',
+    korn:'Høst korn med høstemaskinen.',egg:'Hent egg i hønsehuset.',melk:'Melk kuene.',baer:'Plukk bær i skogkanten.',
+    soppbiter:'Kutt sopp på skjærebrettet.',gulrotbiter:'Kutt gulrøtter på skjærebrettet.',skrelpotet:'Skrell poteter på skjærebrettet.',biff:'Kutt kjøtt på skjærebrettet.',mel:'Mal korn i kverna.'}[k]||'';
+}
+
+// ---------- Stasjoner ----------
+const stasjoner=[];
+function lagStasjon(type,x,z,kravNiva=0){
+  const g=new THREE.Group(); g.position.set(x,0,z);
+  const benk=mesh('boks',0xd8d8d8,1.3,.9,1.3,0,.45,0); g.add(benk);
+  let topp;
+  switch(type){
+    case 'brett': topp=mesh('boks',0xc8955a,1,.08,.8,0,.94,0); g.add(topp, mesh('boks',0xaaaaaa,.5,.04,.12,.25,1.0,.25)); break;
+    case 'gryte': g.add(mesh('syl',0x333333,1,.05,1,0,.92,0)); topp=mesh('syl',0xb8b8c8,.85,.55,.85,0,1.2,0); g.add(topp); break;
+    case 'panne': g.add(mesh('syl',0x333333,1,.05,1,0,.92,0)); topp=mesh('syl',0x222222,.85,.1,.85,0,1.0,0); g.add(topp, mesh('boks',0x6b4a2b,.12,.08,.6,0,1.0,.7)); break;
+    case 'ovn': benk.material=M(0x555555); benk.scale.y=1.3; benk.position.y=.65; g.add(mesh('boks',0xff9030,.8,.5,.05,0,.7,.66)); topp=benk; break;
+    case 'is': g.add(mesh('boks',0xff9ac0,.9,.9,.8,0,1.35,0), mesh('syl',0xffffff,.2,.3,.2,0,1.9,.2)); topp=benk; break;
+    case 'benk': topp=mesh('syl',0xffffff,.9,.05,.9,0,.93,0); benk.material=M(0xb07040); g.add(topp); break;
+    case 'pastamaskin': g.add(mesh('boks',0xc0c0c8,.7,.5,.6,0,1.15,0), mesh('syl',0x6b4a2b,.1,.6,.1,.5,1.2,0)); topp=benk; break;
+    case 'kvern': g.add(mesh('syl',0x888888,.9,.35,.9,0,1.08,0), mesh('syl',0x777777,.9,.3,.9,0,1.4,0), mesh('kjegle',0xc8a060,.6,.4,.6,0,1.75,0)); topp=benk; break;
+    case 'soppel': benk.visible=false; g.add(mesh('syl',0x777777,.8,1,.8,0,.5,0), mesh('syl',0x555555,.9,.08,.9,0,1.02,0)); break;
+  }
+  const SB={brett:'ikon-brett',gryte:'ikon-gryte',panne:'ikon-panne',ovn:'ikon-ovn',is:'ikon-ismaskin',pastamaskin:'ikon-pastamaskin',kvern:'ikon-molle',soppel:'ui-soppel'}[type];
+  let medSprite=false;
+  if(SB&&BILDER[SB]){ medSprite=true; const hel=type==='ovn'||type==='is'||type==='soppel';
+    g.children.forEach(c=>{ if(c!==benk||hel) c.visible=false; });
+    const hh={brett:.9,gryte:1.1,panne:.9,ovn:2,is:2.2,pastamaskin:1.1,kvern:1.3,soppel:1.3}[type];
+    g.add(sprite(SB,hh,(hel?0:.9)+hh/2)); }
+  scene.add(g);
+  const h={x0:x-.65,x1:x+.65,z0:z-.65,z1:z+.65}; hinder.push(h);
+  const s={type,g,pos:g.position,innhold:[],t:0,status:'tom',res:null,hakk:0,kravNiva,h,visGr:new THREE.Group()};
+  s.visGr.position.y=type==='gryte'?1.5:type==='is'||type==='ovn'?1.25:1.0; if(medSprite){ s.visGr.position.y=type==='brett'?1.15:2.1; s.visGr.position.z=.35; } g.add(s.visGr);
+  s.e=etikett('stasjon',g,2.1);
+  stasjoner.push(s);
+  inter({pos:g.position,r:1.15,stasjon:s,aktiv:()=>S.niva>=kravNiva,tekst:()=>stasjonTekst(s),bruk:()=>brukStasjon(s)});
+  return s;
+}
+// plassering inne på kjøkkenet
+lagStasjon('brett',4,3.2); lagStasjon('brett',5.6,3.2);
+lagStasjon('kvern',8.6,3.2,4); lagStasjon('pastamaskin',10.2,3.2,4);
+lagStasjon('gryte',15.1,4.6); lagStasjon('gryte',15.1,6.2); lagStasjon('panne',15.1,7.8); lagStasjon('panne',15.1,9.4);
+lagStasjon('ovn',15.1,11.2,5); lagStasjon('is',12.6,12.4,5);
+lagStasjon('benk',-1.6,8); lagStasjon('benk',1.6,8); lagStasjon('benk',4.8,8,3);
+lagStasjon('soppel',-3.4,12.3);
+
+function navnSm(k){ return I[k].n.toLowerCase(); }
+function stasjonTekst(s){
+  const st=STT[s.type];
+  if(s.type==='soppel') return holder?`Kast ${navnSm(holder)}`:null;
+  if(s.type==='brett'){
+    if(s.innhold.length===0) return holder? (godtar('brett',holder)?`Legg ${navnSm(holder)} på brettet`:`Det kan ikke kuttes`) : null;
+    if(s.res) return holder?'Ta det som ligger på brettet først':`Ta ${navnSm(s.res)}`;
+    return holder?'Hendene er fulle':(s.innhold[0]==='potet'?'Skrell! (trykk mange ganger)':'Kutt! (trykk mange ganger)');
+  }
+  if(s.type==='benk'){
+    if(holder){ if(s.innhold.length>=st.maks) return 'Tallerkenen er full'; return godtar('benk',holder)?`Legg ${navnSm(holder)} på tallerkenen`:'Det passer ikke på tallerkenen'; }
+    if(s.innhold.length) return `Ta ${navnSm(resultat('benk',s.innhold))}`;
+    return null;
+  }
+  if(holder){
+    if(s.status==='svidd') return 'Det er svidd! Ta det ut først';
+    if(s.innhold.length>=st.maks) return `${st.n} er full`;
+    return godtar(s.type,holder)?`Legg ${navnSm(holder)} i ${st.n.toLowerCase()}`:`${I[holder].n} passer ikke her`;
+  }
+  if(s.status==='ferdig'||s.status==='svidd') return `Ta ${navnSm(s.res)}`;
+  if(s.status==='fyller') return `Start ${st.n.toLowerCase()}`;
+  if(s.status==='koker') return 'Vent litt...';
+  return null;
+}
+function brukStasjon(s){
+  const st=STT[s.type];
+  if(s.type==='soppel'){ if(holder){ flyt('🗑️',s.pos); settHolder(null); LYD.legg(); } return; }
+  if(s.type==='brett'){
+    if(s.innhold.length===0){ if(holder&&godtar('brett',holder)){ s.innhold=[holder]; s.hakk=0; s.res=null; settHolder(null); LYD.legg(); } else if(holder) LYD.nei(); return; }
+    if(s.res){ if(!holder){ settHolder(s.res); s.innhold=[]; s.res=null; LYD.plukk(); oppdagelse(holder); } else LYD.nei(); return; }
+    if(!holder){ s.hakk++; LYD.hakk(); hakkAnim=.15; spillerAnim='kutt';
+      if(s.hakk>=st.hakk){ s.res=BRETT[s.innhold[0]]; LYD.ferdig(); } }
+    return;
+  }
+  if(s.type==='benk'){
+    if(holder){ if(s.innhold.length<st.maks&&godtar('benk',holder)){ s.innhold.push(holder); settHolder(null); LYD.legg(); const r=resultat('benk',s.innhold); if(s.innhold.length>1){ if(r==='rar'){LYD.aesj(); snakkKnut('Æsj! Det passer ikke sammen!'); spillerAnim='aesj'; spillerAnimT=1.5;} else {LYD.ferdig(); oppdagelse(r);} } } else LYD.nei(); return; }
+    if(s.innhold.length){ const r=resultat('benk',s.innhold); s.innhold=[]; settHolder(r); LYD.plukk(); oppdagelse(r); }
+    return;
+  }
+  if(holder){
+    if(s.status==='svidd'||s.innhold.length>=st.maks||!godtar(s.type,holder)){ LYD.nei(); return; }
+    s.innhold.push(holder); settHolder(null); LYD.legg();
+    s.res=null; s.t=0; s.status=skalStarte(s.type,s.innhold)?'koker':'fyller';
+    return;
+  }
+  if(s.status==='ferdig'||s.status==='svidd'){ const r=s.res; settHolder(r); s.innhold=[]; s.res=null; s.status='tom'; s.t=0; LYD.plukk();
+    if(r==='rar'){ LYD.aesj(); snakkKnut('Æsj! Det smaker rart!'); spillerAnim='aesj'; spillerAnimT=1.5; } else if(r==='svidd'){ snakkKnut('Å nei, det ble svidd!'); } else oppdagelse(r); return; }
+  if(s.status==='fyller'){ s.status='koker'; s.t=0; return; }
+}
+function oppdaterStasjoner(dt){
+  for(const s of stasjoner){
+    const aktiv=S.niva>=s.kravNiva; s.g.visible=aktiv; s.h.aktiv=aktiv; s.e.synlig=aktiv;
+    if(!aktiv) continue;
+    const st=STT[s.type];
+    if(s.status==='koker'){ s.t+=dt*fartFaktor(); if(s.t>=st.tid){ s.status='ferdig'; s.res=resultat(s.type,s.innhold); LYD.ferdig(); } }
+    else if(s.status==='ferdig'&&st.brenn){ s.t+=dt; if(s.t>=st.tid+st.brenn){ s.status='svidd'; s.res='svidd'; LYD.nei(); } }
+    // visning
+    let h='',cls='stasjon';
+    if(s.type==='soppel'){ h='🗑️'; }
+    else if(s.type==='brett'){
+      if(s.res) { h=ikon(s.res); cls+=' ferdig'; }
+      else if(s.innhold.length){ h=ikon(s.innhold[0])+`<div class="bar"><i style="width:${s.hakk/st.hakk*100}%"></i></div>`; }
+      else h='🔪';
+    } else if(s.type==='benk'){
+      if(s.innhold.length){ const r=resultat('benk',s.innhold); h=s.innhold.map(ikon).join('')+(s.innhold.length>1?' = '+ikon(r):''); if(r!=='rar'&&s.innhold.length>1) cls+=' ferdig'; }
+      else h='🍽️';
+    } else {
+      const ik={gryte:'🍲',panne:'🍳',ovn:'♨️',is:'🍦',pastamaskin:'⚙️',kvern:'⚙️'}[s.type];
+      if(s.status==='tom') h=ik;
+      else if(s.status==='fyller') h=s.innhold.map(ikon).join('')+' <span style="font-size:12px">⏸</span>';
+      else if(s.status==='koker') h=s.innhold.map(ikon).join('')+`<div class="bar"><i style="width:${s.t/st.tid*100}%"></i></div>`;
+      else if(s.status==='ferdig'){ h=ikon(s.res); cls+=' ferdig'; if(st.brenn&&s.t>st.tid+st.brenn*.55){ cls=cls.replace(' ferdig',' fare'); h+=' 🔥'; } }
+      else if(s.status==='svidd'){ h=ikon('svidd'); cls+=' svidd'; }
+    }
+    s.e.d.className='lapp '+cls; settHtml(s.e,h);
+    // 3D innhold
+    const vis=s.res||s.innhold[s.innhold.length-1]||null;
+    if(s.visKey!==vis){ s.visKey=vis; s.visGr.clear(); if(vis&&s.type!=='ovn'&&s.type!=='is'&&s.type!=='kvern'&&s.type!=='pastamaskin'){ const m=lagTing(vis); m.scale.setScalar(1.3); s.visGr.add(m);} }
+    
+  }
+}
+
+// ---------- Bord og gjester ----------
+const BORDPLASS=[[-7,16.5],[7,16.5],[-11.5,20.5],[11.5,20.5],[-5,21],[5,21]];
+const bord=BORDPLASS.map(([x,z],i)=>{
+  const g=gruppe(mesh('syl',0xffffff,1.6,.08,1.6,0,.85,0), mesh('syl',0x8a5a30,.15,.85,.15,0,.42,0), mesh('syl',0xe04040,1.65,.02,1.65,0,.9,0));
+  g.position.set(x,0,z); scene.add(g);
+  const stol=mesh('boks',0x8a5a30,.7,.5,.7,x,.25,z+1.3); scene.add(stol);
+  const h={x:x,z:z,r:.85}; hinder.push(h);
+  const b={i,g,stol,pos:g.position,gjest:null,h};
+  inter({pos:g.position,r:1.6,aktiv:()=>i<antBord()&&b.gjest&&b.gjest.st==='venter',tekst:()=>holder?`Gi ${navnSm(holder)} til gjesten`:`Gjesten vil ha ${navnSm(b.gjest.bestilling)}`,bruk:()=>server(b)});
+  return b;
+});
+const antBord=()=>[2,2,4,6][S.lokaler];
+const GJESTE_TYPER=[
+  {kropp:0x9050c0,har:0xcccccc,bilde:'gjest1'},{kropp:0x806040,har:0xeeeeee,hatt:0x6b4a2b,bilde:'gjest2'},{kropp:0xffd030,har:0xd04010,bilde:'gjest3'},
+  {kropp:0xc03030,har:0x222222,bilde:'gjest4'},{kropp:0x3060d0,har:0x3a2010,bilde:'gjest5'},{kropp:0x40a0e0,har:0x6b3a10,bilde:'gjest6'},
+];
+const gjester=[];
+let gjesteTimer=1;
+function velgBestilling(dessert){
+  let liste=[];
+  for(let n=0;n<=S.niva;n++) for(const k of NIVA_RETTER[n]){ const d=I[k].t==='dessert'; if(d!==dessert) continue; const vekt=n===S.niva?3:1; for(let v=0;v<vekt;v++) liste.push(k); }
+  if(!liste.length) return null;
+  return liste[Math.floor(Math.random()*liste.length)];
+}
+function nyGjest(){
+  const ledig=bord.filter(b=>b.i<antBord()&&!b.gjest); if(!ledig.length) return;
+  const b=ledig[Math.floor(Math.random()*ledig.length)];
+  const vip=S.lokaler>=2&&Math.random()<.15&&!gjester.some(g=>g.vip&&g.st!=='gaar_ut');
+  const type=vip?{kropp:0xb01020,har:0x8a5a20,krone:1,bilde:'gjestKonge'}:GJESTE_TYPER[Math.floor(Math.random()*GJESTE_TYPER.length)];
+  const g=lagFigur(type); g.position.copy(DOR_S).add(new THREE.Vector3(0,0,6)); scene.add(g);
+  let best=velgBestilling(false);
+  if(vip){ // kongen vil ha den fineste retten
+    const alle=[]; for(let n=0;n<=S.niva;n++) for(const k of NIVA_RETTER[n]) if(I[k].t==='rett') alle.push(k); alle.sort((a,c)=>I[c].p-I[a].p); best=alle[Math.floor(Math.random()*Math.min(2,alle.length))]; }
+  const gj={type,g,b,st:'gaar_inn',bestilling:best,vip,talm:150,talmMaks:150,t:0,e:etikett('boble'+(vip?' vip':''),g,2.6),dessertFerdig:false,vei:[DOR_S.clone(),new THREE.Vector3(b.pos.x,0,b.pos.z+1.3)]};
+  b.gjest=gj; gjester.push(gj);
+  if(vip){ meld('👑 Kongen er på besøk! Han betaler tre ganger så mye!',3.5); }
+}
+function bestillingHtml(gj){
+  const k=gj.bestilling; let opp='';
+  const p=PROD[k]; if(p){ opp=p.inn.map(ikon).join(''); }
+  return `${ikon(k)}<span class="opp">${opp}</span><div class="bar"><i style="width:${gj.talm/gj.talmMaks*100}%;background:${gj.talm/gj.talmMaks>.3?'#3a3':'#e33'}"></i></div>`;
+}
+function server(b){
+  const gj=b.gjest; if(!gj||gj.st!=='venter') return;
+  if(!holder){ snakk(gj,`Jeg vil ha ${navnSm(gj.bestilling)}, takk!`); return; }
+  const d=I[holder];
+  if(holder==='svidd'){ snakk(gj,'Æsj! Den er jo svidd!'); LYD.aesj(); return; }
+  if(holder==='rar'){ snakk(gj,'Æsj! Hva er dette for noe rart?'); LYD.aesj(); return; }
+  if(holder==='giftsuppe'&&I[gj.bestilling].suppe){
+    settHolder(null); gj.st='syk'; gj.t=0; snakk(gj,'Uff! Jeg fikk vondt i magen! Det var giftsopp i suppa!'); LYD.aesj();
+    gj.g.traverse(o=>{ if(o.isMesh&&o.geometry===G.kule&&o.scale.x>.5) o.material=M(0x9ad0ff); }); byttSprite(gj.g.userData.sprite,'gjestSyk');
+    if(!S.giftVarsel){ S.giftVarsel=true; setTimeout(()=>meld('Pass på! Den røde soppen med hvite prikker er giftig. Ikke bruk den i maten!',5),1500); }
+    return;
+  }
+  if(holder!==gj.bestilling){ snakk(gj,`Det har jeg ikke bestilt! Jeg vil ha ${navnSm(gj.bestilling)}.`); LYD.nei(); return; }
+  const ekstra=Math.ceil(3*gj.talm/gj.talmMaks);
+  const sum=(d.p+ekstra)*(gj.vip?3:1);
+  S.mynter+=sum; S.servert++; settHolder(null); LYD.mynt();
+  flyt(`+${sum} 🪙`,gj.g.position,'#ffd700');
+  const ret=lagTing(gj.bestilling); ret.position.set(b.pos.x,.9,b.pos.z+.3); scene.add(ret); gj.tallerken=ret;
+  gj.st='spiser'; gj.t=0; if(gj.type.bilde==='gjest1') byttSprite(gj.g.userData.sprite,'gjestSpiser');
+  snakk(gj,['Mmm, så godt!','Nam nam!','Tusen takk, kokk!','Dette er det beste jeg har smakt!','Kjempegodt!'][Math.floor(Math.random()*5)]);
+  lagre();
+}
+function snakk(gj,t){ gj.snakk=t; gj.snakkT=3; si(t); }
+function oppdaterGjester(dt){
+  gjesteTimer-=dt;
+  const venter=gjester.filter(g=>g.st!=='gaar_ut').length;
+  if(gjesteTimer<=0&&venter<antBord()){ nyGjest(); gjesteTimer=10+Math.random()*10-S.lokaler*2; }
+  for(const gj of gjester.slice()){
+    gj.t+=dt;
+    if(gj.snakkT>0) gj.snakkT-=dt;
+    if(gj.st==='gaar_inn'||gj.st==='gaar_ut'){
+      const mal=gj.vei[0]; const d=new THREE.Vector3().subVectors(mal,gj.g.position); d.y=0; const l=d.length();
+      if(l<.15){ gj.vei.shift(); if(!gj.vei.length){ if(gj.st==='gaar_inn'){ gj.st='venter'; gj.g.rotation.y=Math.PI; } else { scene.remove(gj.g); fjernEtikett(gj.e); gjester.splice(gjester.indexOf(gj),1); continue; } } }
+      else { d.normalize(); gj.g.position.addScaledVector(d,Math.min(l,4*dt)); gj.g.rotation.y=Math.atan2(d.x,d.z); animerGange(gj.g,4,tid); }
+    } else if(gj.st==='venter'){
+      gj.talm-=dt; animerGange(gj.g,0,tid);
+      if(gj.talm<=0){ snakk(gj,'Jeg gikk lei av å vente...'); byttSprite(gj.g.userData.sprite,'gjestSint'); gaUt(gj); }
+    } else if(gj.st==='spiser'){
+      gj.g.position.y=Math.abs(Math.sin(gj.t*8))*.08;
+      if(gj.t>4){ gj.g.position.y=0; if(gj.tallerken){scene.remove(gj.tallerken);gj.tallerken=null;}
+        if(S.niva>=5&&!gj.dessertFerdig&&Math.random()<.65){ gj.dessertFerdig=true; gj.bestilling=velgBestilling(true); gj.talm=gj.talmMaks; gj.st='venter'; snakk(gj,'Nå vil jeg ha dessert!'); }
+        else { snakk(gj,'Takk for maten!'); byttSprite(gj.g.userData.sprite,gj.vip?'gjestKonge':'gjestFornoyd'); gaUt(gj); } }
+      else if(gj.t>.1&&gj.type.bilde!=='gjest1'){}
+    } else if(gj.st==='syk'){
+      gj.g.rotation.z=Math.sin(gj.t*6)*.15; if(gj.t>3){ gj.g.rotation.z=0; gaUt(gj); }
+    }
+    // boble
+    let h='';
+    if(gj.snakkT>0) { h=`<div class="snakk">${gj.snakk}</div>`; gj.e.d.className='lapp'; }
+    else if(gj.st==='venter'){ h=bestillingHtml(gj); gj.e.d.className='lapp boble'+(gj.vip?' vip':''); }
+    else { gj.e.d.className='lapp'; h=gj.st==='spiser'?'<span style="font-size:22px">😋</span>':''; }
+    settHtml(gj.e,h);
+  }
+}
+function gaUt(gj){ gj.st='gaar_ut'; gj.b.gjest=null; gj.vei=[new THREE.Vector3(gj.b.pos.x,0,gj.b.pos.z+2.2),DOR_S.clone(),DOR_S.clone().add(new THREE.Vector3(0,0,10))]; }
+
+// ---------- Skogen ----------
+const SKOG={x0:16,x1:55,z0:-55,z1:-6};
+const traer=[];
+function lagTre(x,z,s=1){
+  const g=gruppe(mesh('syl',0x7a4a20,.5*s,2*s,.5*s,0,s,0), mesh('kjegle',0x2f8a3a,2.4*s,2.6*s,2.4*s,0,2.8*s,0), mesh('kjegle',0x3aa048,1.8*s,2*s,1.8*s,0,3.9*s,0));
+  g.position.set(x,0,z); scene.add(g); hSirkel(x,z,.45*s); traer.push(g);
+}
+let frø=7; const rnd=()=>{ frø=(frø*16807)%2147483647; return frø/2147483647; };
+bakke((SKOG.x0+SKOG.x1)/2,(SKOG.z0+SKOG.z1)/2,SKOG.x1-SKOG.x0,SKOG.z1-SKOG.z0,0x4f9a3a,.01,'tekstur-skog');
+for(let i=0;i<70;i++){ const x=SKOG.x0+2+rnd()*(SKOG.x1-SKOG.x0-4), z=SKOG.z0+2+rnd()*(SKOG.z1-SKOG.z0-4); if(x<26&&z>-16) continue; lagTre(x,z,.8+rnd()*.6); }
+for(let i=0;i<30;i++){ const a=rnd()*Math.PI*2; lagTre(Math.cos(a)>0?-58+rnd()*4:58-rnd()*4, -55+rnd()*90,.9+rnd()*.5); }
+const skogSkilt=etikett('skilt',new THREE.Vector3(20,1,-8),1.5); settHtml(skogSkilt,'🌲 Skogen 🍄');
+// soppsteder
+const soppSteder=[];
+for(let i=0;i<14;i++){
+  let x,z,ok; let n=0; do{ x=SKOG.x0+3+rnd()*(SKOG.x1-SKOG.x0-6); z=SKOG.z0+3+rnd()*(SKOG.z1-SKOG.z0-6); ok=traer.every(t=>Math.hypot(t.position.x-x,t.position.z-z)>1.6); n++; }while(!ok&&n<30);
+  const st={pos:new THREE.Vector3(x,0,z),k:null,m:null,t:rnd()*4};
+  soppSteder.push(st);
+  inter({pos:st.pos,r:.9,ute:1,aktiv:()=>!!st.k,tekst:()=>`Plukk ${navnSm(st.k)}`,bruk:()=>{ if(leggIKurv(st.k,st.pos)){ if(st.k==='giftsopp'&&!S.giftVarsel){ S.giftVarsel=true; meld('Oi! Den røde soppen med hvite prikker er giftig! Ikke bruk den i maten.',5); } scene.remove(st.m); st.k=null; st.t=6+Math.random()*6; } }});
+}
+function oppdaterSopp(dt){
+  for(const st of soppSteder){
+    if(st.k) { st.m.rotation.y+=dt; continue; }
+    st.t-=dt; if(st.t<=0){ st.k=Math.random()<.25?'giftsopp':'sopp'; st.m=lagTing(st.k); st.m.scale.setScalar(2.2); st.m.position.copy(st.pos); scene.add(st.m); }
+  }
+}
+// bærbusker
+const busker=[];
+for(const [x,z] of [[17,-4],[20,-3],[23,-4.5],[14,-8],[14,-14]]){
+  const g=gruppe(mesh('kule',0x2a7a3a,1.6,1.2,1.6,0,.6,0)); const baer=[]; for(let i=0;i<6;i++){ const b=mesh('kule',i%2?0x3a3ab0:0xd0304a,.2,.2,.2,Math.sin(i)*.6,.7+Math.cos(i*2)*.3,Math.cos(i)*.6); baer.push(b); g.add(b);} g.position.set(x,0,z); scene.add(g); hSirkel(x,z,.7);
+  const bu={g,baer,klar:true,t:0,pos:g.position}; busker.push(bu);
+  inter({pos:g.position,r:1.5,ute:1,aktiv:()=>S.niva>=5&&bu.klar,tekst:()=>'Plukk bær',bruk:()=>{ if(leggIKurv('baer',bu.pos)){ bu.klar=false; bu.t=14; } }});
+}
+// villsvin
+const villsvin=[];
+function lagVillsvin(){
+  const g=gruppe(mesh('kule',0x6b4020,1.3,.9,1.8,0,.7,0), mesh('kule',0x6b4020,.7,.65,.7,0,.85,.95), mesh('syl',0xe0a080,.35,.2,.3,0,.8,1.3), mesh('kjegle',0xffffff,.08,.25,.08,-.18,.7,1.25), mesh('kjegle',0xffffff,.08,.25,.08,.18,.7,1.25),
+    mesh('boks',0x4a2a10,.2,.4,.2,-.35,.2,.5), mesh('boks',0x4a2a10,.2,.4,.2,.35,.2,.5), mesh('boks',0x4a2a10,.2,.4,.2,-.35,.2,-.5), mesh('boks',0x4a2a10,.2,.4,.2,.35,.2,-.5));
+  if(BILDER.villsvin){ g.children.forEach(c=>c.visible=false); const sp=sprite('villsvin',1.9); g.add(sp); g.userData.sprite=sp; }
+  const v={g,pos:g.position,mal:null,t:0,doed:false,respawn:0};
+  plasserVillsvin(v); scene.add(g); villsvin.push(v); return v;
+}
+function plasserVillsvin(v){ v.pos.set(SKOG.x0+8+Math.random()*(SKOG.x1-SKOG.x0-12),0,SKOG.z0+5+Math.random()*(SKOG.z1-SKOG.z0-14)); v.doed=false; v.g.visible=S.niva>=3; }
+for(let i=0;i<3;i++) lagVillsvin();
+function oppdaterVillsvin(dt){
+  for(const v of villsvin){
+    v.g.visible=S.niva>=3&&!v.doed; if(S.niva<3) continue;
+    if(v.doed){ v.respawn-=dt; if(v.respawn<=0) plasserVillsvin(v); continue; }
+    const dsp=Math.hypot(spiller.position.x-v.pos.x,spiller.position.z-v.pos.z);
+    let fart=1.5;
+    if(dsp<6){ v.mal=new THREE.Vector3(v.pos.x+(v.pos.x-spiller.position.x),0,v.pos.z+(v.pos.z-spiller.position.z)); fart=3.2; }
+    else if(!v.mal||v.t<=0){ v.mal=new THREE.Vector3(v.pos.x+(Math.random()-.5)*12,0,v.pos.z+(Math.random()-.5)*12); v.t=3+Math.random()*3; }
+    v.t-=dt;
+    const d=new THREE.Vector3().subVectors(v.mal,v.pos); d.y=0; const l=d.length();
+    if(l>.3){ d.normalize(); v.pos.addScaledVector(d,fart*dt); v.g.rotation.y=Math.atan2(d.x,d.z); v.g.position.y=Math.abs(Math.sin(tid*10))*.08; const sp=v.g.userData.sprite; if(sp){ byttSprite(sp,fart>2?'villsvinLop':'villsvin'); sp.scale.x=Math.abs(sp.scale.x)*(fart>2?(d.x>0?-1:1):(d.x>0?1:-1)); } }
+    v.pos.x=Math.max(SKOG.x0+2,Math.min(SKOG.x1-2,v.pos.x)); v.pos.z=Math.max(SKOG.z0+2,Math.min(SKOG.z1-2,v.pos.z));
+    kolliser(v.pos,.7);
+  }
+}
+// piler
+const piler=[];
+function skyt(){
+  if(S.niva<3){ snakkKnut('Jeg har ikke pil og bue ennå. Den kan kjøpes i butikken!'); return; }
+  if(iMaskin) return;
+  let ret=retning.clone();
+  // sikte-hjelp
+  let best=null,bd=22;
+  for(const v of villsvin){ if(v.doed||!v.g.visible) continue; const d=new THREE.Vector3().subVectors(v.pos,spiller.position); d.y=0; const l=d.length(); if(l<bd&&d.normalize().dot(retning)>.75){bd=l;best=d;} }
+  if(best) ret=best;
+  const m=gruppe(mesh('syl',0x8a5a30,.06,1,.06,0,0,0), mesh('kjegle',0x888888,.15,.25,.15,0,.55,0)); m.children.forEach(c=>{}); 
+  m.position.copy(spiller.position).add(new THREE.Vector3(0,1.1,0)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),ret); scene.add(m);
+  piler.push({m,ret,liv:1}); LYD.pil(); spillerAnim='skyt'; spillerAnimT=.5;
+}
+function oppdaterPiler(dt){
+  for(const p of piler.slice()){
+    p.m.position.addScaledVector(p.ret,26*dt); p.liv-=dt;
+    for(const v of villsvin){ if(v.doed||!v.g.visible) continue; if(Math.hypot(v.pos.x-p.m.position.x,v.pos.z-p.m.position.z)<1.1){
+      v.doed=true; v.respawn=9; p.liv=0; LYD.treff(); flyt('💥',v.pos);
+      leggPaaBakken('kjott',v.pos.clone()); } }
+    if(p.liv<=0){ scene.remove(p.m); piler.splice(piler.indexOf(p),1); }
+  }
+}
+// ting på bakken
+const bakkeTing=[];
+function leggPaaBakken(k,pos){
+  const m=lagTing(k); m.scale.setScalar(1.5); m.position.copy(pos); m.position.y=0; scene.add(m);
+  const bt={k,m,pos:m.position};
+  bt.int=inter({pos:m.position,r:1,ute:1,aktiv:()=>bakkeTing.includes(bt),tekst:()=>`Plukk opp ${navnSm(k)}`,bruk:()=>{
+    let ok=false; if(I[k].t==='raa'&&!inneIRestauranten(spiller.position)) ok=leggIKurv(k,bt.pos); else if(!holder){ settHolder(k); ok=true; LYD.plukk(); }
+    if(ok){ scene.remove(m); bakkeTing.splice(bakkeTing.indexOf(bt),1); interaktive.splice(interaktive.indexOf(bt.int),1); } }});
+  bakkeTing.push(bt);
+}
+
+// ---------- Gården ----------
+const aakre=[];
+function lagAaker(type,cx,cz,nx,nz,kravNiva,vekst){
+  bakke(cx,cz,nx*2.2+1,nz*2.2+1,0x8a5a30,.015,'tekstur-aker');
+  const sk=etikett('skilt',new THREE.Vector3(cx,1,cz-nz*1.1-1),1.4);
+  for(let i=0;i<nx;i++) for(let j=0;j<nz;j++){
+    const x=cx+(i-(nx-1)/2)*2.2, z=cz+(j-(nz-1)/2)*2.2;
+    const jord=mesh('boks',0x6b4020,1.7,.15,1.7,x,.07,z); scene.add(jord);
+    const p={type,pos:new THREE.Vector3(x,0,z),st:'tom',t:0,plante:null,jord,kravNiva,vekst};
+    aakre.push(p);
+    if(type!=='korn') inter({pos:p.pos,r:.9,ute:1,aktiv:()=>S.niva>=kravNiva&&p.st!=='vokser',tekst:()=>p.st==='tom'?`Så ${type==='gulrot'?'gulrot':'potet'}`:`Høst ${navnSm(type)}`,bruk:()=>brukAaker(p)});
+    else inter({pos:p.pos,r:.9,ute:1,aktiv:()=>S.niva>=kravNiva&&!iMaskin&&p.st!=='vokser',tekst:()=>p.st==='tom'?'Så korn':'Korn høstes med høstemaskinen!',bruk:()=>{ if(p.st==='tom'){ saa(p); } else { snakkKnut('Jeg må bruke høstemaskinen!'); } }});
+  }
+  return sk;
+}
+function saa(p){ p.st='vokser'; p.t=0; LYD.legg(); lagPlante(p); }
+function lagPlante(p){
+  if(p.plante) scene.remove(p.plante);
+  let g;
+  if(p.type==='gulrot') g=gruppe(mesh('kjegle',0x2a7a3a,.5,.8,.5,0,.4,0), mesh('kule',0xff8a1e,.3,.2,.3,0,.12,0));
+  else if(p.type==='potet') g=gruppe(mesh('kule',0x3a8a40,1,.7,1,0,.35,0), mesh('kule',0xffffff,.15,.15,.15,.2,.7,.1), mesh('kule',0xffffff,.15,.15,.15,-.25,.6,-.1));
+  else { g=new THREE.Group(); for(let i=0;i<5;i++) g.add(mesh('syl',0xe8c040,.12,1.2,.12,(i%3-1)*.35,.6,(i>2?.3:-.2)), mesh('kule',0xf0d050,.2,.4,.2,(i%3-1)*.35,1.25,(i>2?.3:-.2))); }
+  g.position.copy(p.pos); g.scale.setScalar(.15); scene.add(g); p.plante=g;
+}
+function brukAaker(p){
+  if(p.st==='tom'){ saa(p); return; }
+  if(p.st==='moden'){ if(leggIKurv(p.type,p.pos)){ scene.remove(p.plante); p.plante=null; p.st='tom'; } }
+}
+function oppdaterAakre(dt){
+  for(const p of aakre){
+    const aktiv=S.niva>=p.kravNiva; p.jord.visible=aktiv; if(p.plante) p.plante.visible=aktiv;
+    if(!aktiv) continue;
+    if(p.st==='vokser'){ p.t+=dt; const f=Math.min(1,p.t/p.vekst); p.plante.scale.setScalar(.15+.85*f); if(f>=1){ p.st='moden'; if(BILDER['ikon-'+p.type]){ const sp=sprite('ikon-'+p.type,.9,1.6); sp.scale.multiplyScalar(1/p.plante.scale.x); p.plante.add(sp); } } }
+    else if(p.st==='moden'&&p.plante){ p.plante.position.y=Math.abs(Math.sin(tid*3+p.pos.x))*.1; }
+  }
+}
+const skGulrot=lagAaker('gulrot',-34,-12,3,3,1,15);
+const skPotet=lagAaker('potet',-24,-12,3,3,2,18);
+const skKorn=lagAaker('korn',-30,-27,5,3,4,12);
+// Høstemaskin
+const hostemaskin=gruppe(mesh('boks',0xd03020,2,1.4,3,0,1,0), mesh('boks',0x88ccff,1.4,.8,1,0,2.1,-.3), mesh('syl',0xffd030,.8,3,.8,0,.6,1.9), mesh('syl',0x222222,1.3,.5,1.3,-1.05,.6,-.8), mesh('syl',0x222222,1.3,.5,1.3,1.05,.6,-.8));
+hostemaskin.children[2].rotation.z=Math.PI/2; hostemaskin.children[3].rotation.z=Math.PI/2; hostemaskin.children[4].rotation.z=Math.PI/2;
+if(BILDER['ikon-hostemaskin']){ hostemaskin.children.forEach(c=>c.visible=false); const sp=sprite('ikon-hostemaskin',3.4); hostemaskin.add(sp); hostemaskin.userData.sprite=sp; }
+hostemaskin.position.set(-20,0,-27); scene.add(hostemaskin);
+const hmHinder={x:-20,z:-27,r:1.6}; hinder.push(hmHinder);
+let iMaskin=false;
+inter({pos:hostemaskin.position,r:2.2,ute:1,aktiv:()=>S.niva>=4&&!iMaskin,tekst:()=>'Kjør høstemaskinen',bruk:()=>{ if(holder){ meld('Legg fra deg det du holder først',2,false); return; } iMaskin=true; hmHinder.aktiv=false; LYD.ferdig(); meld('Kjør over det gule kornet! Trykk B for å gå ut.',3); }});
+const skHm=etikett('skilt',hostemaskin,3.3);
+// Kverna/vindmølle pynt
+const molle=gruppe(mesh('syl',0xfff4dc,2.4,5,2.4,0,2.5,0), mesh('kjegle',0xd04030,3,2,3,0,6,0)); const vinger=new THREE.Group(); for(let i=0;i<4;i++){ const v=mesh('boks',0xffffff,.6,4,.1,0,2,0); const a=new THREE.Group(); a.add(v); a.rotation.z=i*Math.PI/2; vinger.add(a); } vinger.position.set(0,4.5,1.3); molle.add(vinger); molle.position.set(-24,0,6); scene.add(molle); if(BILDER['ikon-molle']){ molle.children.forEach(c=>c.visible=false); molle.add(sprite('ikon-molle',7)); } hSirkel(-24,6,1.3);
+
+// ---------- Beitet (kuer og høner) ----------
+const BEITE={x0:22,x1:42,z0:3,z1:23};
+if(!BILDER['tekstur-gress']) bakke(32,13,20,20,0x8ad860,.012);
+for(let x=BEITE.x0;x<=BEITE.x1;x+=2){ for(const z of [BEITE.z0,BEITE.z1]){ scene.add(mesh('boks',0xffffff,.15,1,.15,x,.5,z)); } }
+for(let z=BEITE.z0;z<=BEITE.z1;z+=2){ for(const x of [BEITE.x0,BEITE.x1]){ if(x===BEITE.x0&&z>9&&z<17) continue; scene.add(mesh('boks',0xffffff,.15,1,.15,x,.5,z)); } }
+scene.add(mesh('boks',0xffffff,20,.12,.1,32,.8,BEITE.z0), mesh('boks',0xffffff,20,.12,.1,32,.8,BEITE.z1), mesh('boks',0xffffff,.1,.12,20,BEITE.x1,.8,13), mesh('boks',0xffffff,.1,.12,6,BEITE.x0,.8,6), mesh('boks',0xffffff,.1,.12,6,BEITE.x0,.8,20));
+hBoks(32,BEITE.z0,20,.3); hBoks(32,BEITE.z1,20,.3); hBoks(BEITE.x1,13,.3,20); hBoks(BEITE.x0,6,.3,6); hBoks(BEITE.x0,20,.3,6);
+const beiteSkilt=etikett('skilt',new THREE.Vector3(BEITE.x0-1,1,13),1.4);
+const kuer=[];
+for(let i=0;i<3;i++){
+  const g=gruppe(mesh('boks',0xffffff,1.3,1,2.2,0,1.1,0), mesh('boks',0x222222,.6,.5,.8,.3,1.4,.2), mesh('boks',0x222222,.5,.4,.6,-.3,1.2,-.6), mesh('boks',0xffffff,.8,.8,.8,0,1.6,1.3), mesh('boks',0xffb0c0,.6,.35,.2,0,1.4,1.75), mesh('kjegle',0xeeeeee,.12,.3,.12,-.3,2.1,1.3), mesh('kjegle',0xeeeeee,.12,.3,.12,.3,2.1,1.3),
+    mesh('boks',0xffffff,.25,.7,.25,-.4,.35,.7), mesh('boks',0xffffff,.25,.7,.25,.4,.35,.7), mesh('boks',0xffffff,.25,.7,.25,-.4,.35,-.7), mesh('boks',0xffffff,.25,.7,.25,.4,.35,-.7), mesh('kule',0xffb0c0,.5,.3,.5,0,.6,-.3));
+  if(BILDER.ku){ g.children.forEach(c=>c.visible=false); g.add(sprite('ku',2.4)); }
+  g.position.set(28+i*5,0,8+i*4); scene.add(g);
+  const ku={g,pos:g.position,klar:true,t:0,mal:null,mt:0}; kuer.push(ku);
+  inter({pos:g.position,r:1.8,ute:1,aktiv:()=>S.niva>=5,tekst:()=>ku.klar?'Melk kua':'Kua trenger en pause',bruk:()=>{ if(!ku.klar){ LYD.nei(); return; } if(leggIKurv('melk',ku.pos)){ spillerAnim='melk'; spillerAnimT=1; ku.klar=false; ku.t=12; blipp(200,.3,'sawtooth',.05,150); flyt('Mø!',ku.pos); } }});
+}
+// hønsehus
+const honsehus=gruppe(mesh('boks',0xd08040,3,2,2.5,0,1,0), mesh('kjegle',0xa03020,2.6,1.4,2.6,0,2.7,0), mesh('boks',0x3a2010,.8,1,.1,0,.5,1.26));
+honsehus.children[1].rotation.y=Math.PI/4; honsehus.position.set(38,0,19.5); scene.add(honsehus); hBoks(38,19.5,3,2.5);
+const honer=[]; for(let i=0;i<3;i++){ const g=gruppe(mesh('kule',0xa06030,.6,.55,.7,0,.4,0), mesh('kule',0xa06030,.35,.35,.35,0,.75,.3), mesh('kjegle',0xffa020,.1,.2,.1,0,.72,.52), mesh('boks',0xe02020,.08,.15,.15,0,.95,.3));
+  g.children[2].rotation.x=Math.PI/2; if(BILDER.hone){ g.children.forEach(c=>c.visible=false); g.add(sprite(i===2&&BILDER.kylling?'kylling':'hone',i===2?.8:1.2)); }
+  g.position.set(34+i*1.5,0,17); scene.add(g); honer.push({g,mal:null,t:0}); }
+const egg={klare:2,t:0};
+const eggE=etikett('kasse',honsehus,3.2);
+inter({pos:new THREE.Vector3(38,0,21.2),r:1.4,ute:1,aktiv:()=>S.niva>=4,tekst:()=>egg.klare>0?'Hent et egg':'Ingen egg ennå',bruk:()=>{ if(egg.klare>0){ if(leggIKurv('egg',honsehus.position)) egg.klare--; } else LYD.nei(); }});
+function oppdaterBeite(dt){
+  const aktiv=S.niva>=5;
+  for(const ku of kuer){ ku.g.visible=aktiv; if(!aktiv) continue; if(!ku.klar){ ku.t-=dt; if(ku.t<=0) ku.klar=true; }
+    ku.mt-=dt; if(!ku.mal||ku.mt<=0){ ku.mal=new THREE.Vector3(BEITE.x0+3+Math.random()*14,0,BEITE.z0+3+Math.random()*14); ku.mt=5+Math.random()*5; }
+    const d=new THREE.Vector3().subVectors(ku.mal,ku.pos); d.y=0; if(d.length()>.3){ d.normalize(); ku.pos.addScaledVector(d,.8*dt); ku.g.rotation.y=Math.atan2(d.x,d.z); } }
+  const haktiv=S.niva>=4; honsehus.visible=haktiv; eggE.synlig=haktiv;
+  for(const h of honer){ h.g.visible=haktiv; if(!haktiv) continue; h.t-=dt; if(!h.mal||h.t<=0){ h.mal=new THREE.Vector3(33+Math.random()*7,0,14+Math.random()*4); h.t=2+Math.random()*3; }
+    const d=new THREE.Vector3().subVectors(h.mal,h.g.position); d.y=0; if(d.length()>.2){ d.normalize(); h.g.position.addScaledVector(d,1.5*dt); h.g.rotation.y=Math.atan2(d.x,d.z); h.g.position.y=Math.abs(Math.sin(tid*14))*.06; } }
+  if(haktiv){ egg.t+=dt; if(egg.t>8&&egg.klare<3){ egg.klare++; egg.t=0; } settHtml(eggE,'🥚 '+egg.klare); }
+  for(const bu of busker){ const a=S.niva>=5; if(!bu.klar){ bu.t-=dt; if(bu.t<=0) bu.klar=true; } bu.baer.forEach(b=>b.visible=a&&bu.klar); }
+}
+
+// ---------- Maskiner ----------
+const MASKINER={
+  gulrotkutter:{n:'Gulrotkutter',e:'🥕⚙️',pris:60,krav:1,fra:'gulrot',til:'gulrotbiter',hvor:[-10.5,1.1],tekst:'Kutter gulrøttene i kassen av seg selv.'},
+  skrellemaskin:{n:'Skrellemaskin',e:'🥔⚙️',pris:80,krav:2,fra:'potet',til:'skrelpotet',hvor:[-9,1.1],tekst:'Skreller potetene i kassen av seg selv.'},
+  melkerobot:{n:'Melkerobot',e:'🤖🥛',pris:120,krav:5,til:'melk',hvor:[BEITE.x0+3,12],tekst:'Melker kuene og fyller melkekassen.'},
+  eggrobot:{n:'Eggsamler',e:'🤖🥚',pris:90,krav:4,til:'egg',hvor:[36,21.5],tekst:'Henter eggene og legger dem i eggkassen.'},
+};
+for(const id in MASKINER){
+  const m=MASKINER[id]; const [x,z]=m.hvor;
+  let g;
+  if(id==='melkerobot'||id==='eggrobot') g=gruppe(mesh('syl',0xeeeeee,.9,1,.9,0,.7,0), mesh('kule',0xeeeeee,.9,.9,.9,0,1.4,0), mesh('boks',0x3070e0,.5,.25,.1,0,1.45,.42), mesh('syl',0xaaaaaa,.4,.4,.4,.6,.7,0));
+  else g=gruppe(mesh('boks',0xc0c0c8,1.2,1.2,1,0,.6,0), mesh('kjegle',0xc0c0c8,.9,.6,.9,0,1.5,0), mesh('boks',0x3070e0,.4,.15,.6,.7,.4,0));
+  if(BILDER['ikon-'+id]){ g.children.forEach(c=>c.visible=false); g.add(sprite('ikon-'+id,1.8)); }
+  g.position.set(x,0,z); scene.add(g); m.g=g; m.t=0;
+}
+function oppdaterMaskiner(dt){
+  for(const id in MASKINER){
+    const m=MASKINER[id]; const har=!!S.eie[id]; m.g.visible=har; if(!har) continue;
+    m.t+=dt; m.g.position.y=0;
+    if(m.t>=(id==='melkerobot'?6:id==='eggrobot'?7:2.5)){
+      m.t=0; const cap=KAPASITET();
+      if(m.fra){ if(S.kasser[m.fra]>0&&S.kasser[m.til]<cap){ S.kasser[m.fra]--; S.kasser[m.til]++; bueAnim(m.til,m.g.position,kasser[m.til].pos); } }
+      else if(S.kasser[m.til]<cap){ S.kasser[m.til]++; bueAnim(m.til,m.g.position,kasser[m.til].pos); }
+    }
+    if(m.t<.3) m.g.position.y=Math.sin(m.t*40)*.05;
+  }
+}
+const buer=[];
+function bueAnim(k,fra,til){ const m=lagTing(k); scene.add(m); buer.push({m,fra:fra.clone(),til:til.clone(),t:0}); }
+function oppdaterBuer(dt){ for(const b of buer.slice()){ b.t+=dt*1.6; const f=Math.min(1,b.t); b.m.position.lerpVectors(b.fra,b.til,f); b.m.position.y=1+Math.sin(f*Math.PI)*3; if(f>=1){ scene.remove(b.m); buer.splice(buer.indexOf(b),1);} } }
+
+// ---------- Medhjelpere ----------
+const HJELPERE={
+  sigrid:{n:'Sigrid',e:'👧🍄',pris:40,lonn:4,krav:0,tekst:'Plukker sopp (aldri giftsopp!) og bær.',figur:{kropp:0xffd030,har:0x7a4a20,bilde:'sigrid'},jobb:()=>[S.niva>=5&&S.kasser.baer<S.kasser.sopp?'baer':'sopp'],sted:()=>[30,-25]},
+  gunnar:{n:'Gunnar',e:'👴🥕',pris:70,lonn:6,krav:1,tekst:'Sår og høster gulrøtter, poteter og korn.',figur:{kropp:0x3060c0,har:0xcccccc,hatt:0xe8d080,bilde:'gunnar'},jobb:()=>{ const l=['gulrot']; if(S.niva>=2) l.push('potet'); if(S.niva>=4) l.push('korn'); l.sort((a,b)=>S.kasser[a]-S.kasser[b]); return [l[0],l[0]]; },sted:()=>[-29,-15]},
+  kari:{n:'Kari',e:'👩‍🍳🔪',pris:100,lonn:8,krav:1,tekst:'Kutter, skreller og maler kornet til mel inne på kjøkkenet.',figur:{kropp:0xffffff,har:0x222222,skjerf:0x3070e0,bilde:'kari'},inne:true,sted:()=>[-12.5,7]},
+  jon:{n:'Jon',e:'🧔🏹',pris:120,lonn:8,krav:3,tekst:'Jakter i skogen og kommer med kjøtt.',figur:{kropp:0x7a5030,har:0xc04010,hatt:0xff8020,bilde:'jon'},jobb:()=>['kjott','kjott'],sted:()=>[40,-35]},
+  berit:{n:'Berit',e:'👩‍🌾🥛',pris:150,lonn:8,krav:4,tekst:'Melker kuene og henter egg.',figur:{kropp:0xe05050,har:0xd04010,bilde:'berit'},jobb:()=>S.niva>=5?['melk','egg']:['egg','egg'],sted:()=>[34,15]},
+};
+const hj={};
+function lagHjelper(id){
+  const d=HJELPERE[id]; const g=lagFigur(d.figur); scene.add(g);
+  const [x,z]=d.inne?d.sted():[DOR_N.x,DOR_N.z]; g.position.set(x,0,z);
+  const e=etikett('',g,2.5);
+  hj[id]={id,g,st:'til_jobb',t:0,e,last:[]};
+}
+const KARI_JOBBER=[['sopp','soppbiter',0],['gulrot','gulrotbiter',1],['potet','skrelpotet',2],['kjott','biff',3],['korn','mel',4]];
+function oppdaterHjelpere(dt){
+  const fart=S.slitne?4:9;
+  for(const id in HJELPERE){
+    if(!S.eie[id]) continue; if(!hj[id]) lagHjelper(id);
+    const h=hj[id], d=HJELPERE[id];
+    h.t+=dt;
+    if(d.inne){ // Kari
+      animerGange(h.g,0,tid);
+      if(h.t>(S.slitne?6:3)){ h.t=0; const cap=KAPASITET();
+        const mulige=KARI_JOBBER.filter(([f,t,n])=>S.niva>=n&&S.kasser[f]>0&&S.kasser[t]<cap&&!(f==='gulrot'&&S.eie.gulrotkutter)&&!(f==='potet'&&S.eie.skrellemaskin));
+        mulige.sort((a,b)=>S.kasser[a[1]]-S.kasser[b[1]]);
+        if(mulige.length){ const [f,t]=mulige[0]; S.kasser[f]--; S.kasser[t]++; bueAnim(t,h.g.position,kasser[t].pos); LYD.hakk(); settHtml(h.e,'🔪'); } else settHtml(h.e,''); }
+      if(h.t>1) settHtml(h.e,'');
+      continue;
+    }
+    let mal=null;
+    if(h.st==='til_jobb'){ const [x,z]=d.sted(); mal=new THREE.Vector3(x+Math.sin(id.length)*2,0,z); }
+    else if(h.st==='levere') mal=DOR_N.clone().add(new THREE.Vector3(id.length%3-1,0,-.5));
+    if(mal){ const v=new THREE.Vector3().subVectors(mal,h.g.position); v.y=0; const l=v.length();
+      if(l<.3){ if(h.st==='til_jobb'){ h.st='jobber'; h.t=0; } else { // lever
+          const cap=KAPASITET(); for(const k of h.last){ if(S.kasser[k]<cap){ S.kasser[k]++; bueAnim(k,h.g.position,kasser[k].pos); } } h.last=[]; h.st='til_jobb'; settHtml(h.e,''); } }
+      else { v.normalize(); h.g.position.addScaledVector(v,Math.min(l,fart*dt)); h.g.rotation.y=Math.atan2(v.x,v.z); animerGange(h.g,fart,tid); } }
+    if(h.st==='jobber'){ animerGange(h.g,0,tid); h.g.rotation.y+=dt*3; if(h.t>(S.slitne?4:2)){ h.last=d.jobb().concat(d.jobb()).slice(0,3); h.st='levere'; settHtml(h.e,'<span style="font-size:20px">'+h.last.map(ikon).join('')+'</span>'); } }
+  }
+}
+
+// ---------- Spilleren ----------
+const spiller=lagFigur({kropp:0xffffff,bukse:0x3060c0,har:0xf2d77a,kokkelue:1,skjerf:0xe03030,bilde:'knut'});
+spiller.position.set(0,0,8); scene.add(spiller);
+const holdGr=new THREE.Group(); holdGr.position.set(0,1.05,.55); spiller.add(holdGr);
+const kurvMesh=gruppe(mesh('syl',0xc8955a,.5,.35,.4,0,0,0)); kurvMesh.position.set(.5,.8,.1); spiller.add(kurvMesh);
+let holder=null, retning=new THREE.Vector3(0,0,-1), hakkAnim=0, spillerAnim=null, spillerAnimT=0;
+const SPS=spiller.userData.sprite; if(SPS){ holdGr.position.set(0,2.9,0); kurvMesh.visible=false; }
+function knutPose(l){
+  if(!SPS) return; let k='knut';
+  if(spillerAnimT>0) k={skyt:'knutBue',aesj:'knutAesj',jubel:'knutJubel',melk:'knutMelk'}[spillerAnim]||'knut';
+  else if(hakkAnim>0) k='knutKutt';
+  else if(holder&&(I[holder].t==='rett'||I[holder].t==='dessert')) k='knutTallerken';
+  else if(l>.1) k=(Math.floor(tid*6)%2)?'knutGaa':(kurv.length&&!inneIRestauranten(spiller.position)?'knutKurv':'knut');
+  else if(kurv.length&&!inneIRestauranten(spiller.position)) k='knutKurv';
+  else if(naerGryte()) k='knutRor';
+  byttSprite(SPS,k); if(Math.abs(retning.x)>.3) SPS.scale.x=Math.abs(SPS.scale.x)*(retning.x<0?-1:1);
+}
+function naerGryte(){ return stasjoner.some(s=>s.type==='gryte'&&s.status==='koker'&&s.pos.distanceTo(spiller.position)<1.9); }
+const kurv=[];
+function settHolder(k){ holder=k; holdGr.clear(); if(k){ const m=lagTing(k); m.scale.setScalar(1.2); holdGr.add(m); } oppdaterHud(); }
+function leggIKurv(k,pos){
+  if(kurv.length>=KURVMAKS()){ meld('Kurven er full! Gå inn på kjøkkenet og tøm den.',2.5); LYD.nei(); return false; }
+  kurv.push(k); LYD.plukk(); flyt(ikon(k),pos); oppdaterHud(); return true;
+}
+const knutSnakk=etikett('',spiller,2.9); let knutSnakkT=0;
+function snakkKnut(t){ settHtml(knutSnakk,`<div class="snakk">${t}</div>`); knutSnakkT=3; si(t); }
+let tomKurvT=0; const _tk={};
+function tomKurv(dt){ tomKurv.varslet=tomKurv.varslet||{};
+  if(!kurv.length||!inneIRestauranten(spiller.position)) return;
+  tomKurvT-=dt; if(tomKurvT>0) return; tomKurvT=.12;
+  const cap=KAPASITET();
+  for(let i=0;i<kurv.length;i++){ const k=kurv[i]; if(S.kasser[k]<cap){ S.kasser[k]++; kurv.splice(i,1); bueAnim(k,spiller.position,kasser[k].pos); LYD.legg(); oppdaterHud(); return; } }
+  const fulle=[...new Set(kurv)].filter(k=>!tomKurv.varslet[k]); if(fulle.length){ fulle.forEach(k=>tomKurv.varslet[k]=1); snakkKnut(`${ikon(fulle[0])} Kassen er full! Jeg lager mat av det jeg har først.`); }
+}
+
+// ---------- Oppdagelser ----------
+function oppdagelse(k){
+  if(!k||!(I[k].t==='rett'||I[k].t==='dessert')||S.bok[k]) return;
+  S.bok[k]=true; LYD.stjerne(); spillerAnim='jubel'; spillerAnimT=1.5; meld(`⭐ Ny oppskrift: ${ikon(k)} ${I[k].n}!`,3); lagre(); oppdaterHud();
+  sjekkFinale();
+}
+function sjekkFinale(){ if(!S.finale&&Object.keys(S.bok).length>=RETTER.length&&S.lokaler>=3){ S.finale=true; lagre(); setTimeout(()=>{ document.getElementById('finale').hidden=false; pause=true; LYD.stjerne(); si('Stjernerestaurant! Kokken Knut har funnet alle oppskriftene!'); },2500); } }
+
+// ---------- Butikk ----------
+const NIVA_KJOP=[null,
+  {n:'Gulrøtter',e:'🥕',bk:'ikon-gulrot',pris:25,tekst:'Gulrotåker på gården. Nye supper!'},
+  {n:'Poteter',e:'🥔',bk:'ikon-potet',pris:50,tekst:'Potetåker. Skrell og kok poteter!'},
+  {n:'Pil og bue',e:'🏹',bk:'ui-pilbue',pris:90,tekst:'Jakt villsvin i skogen og lag biff!'},
+  {n:'Korn, egg og pasta',e:'🌾',bk:'ikon-koktpasta',pris:150,tekst:'Kornåker, høstemaskin, kverna, høner og pastamaskin.'},
+  {n:'Melk og dessert',e:'🍰',bk:'ikon-baerkake',pris:220,tekst:'Kuer, bær, ovn og ismaskin. Kaker og iskrem!'},
+];
+const LOKALER=[null,null,{n:'Større restaurant',e:'🏠',bk:'ui-restaurant',pris:150,tekst:'4 bord, større kasser og kurv. Kongen kan komme på besøk!'},{n:'Kjempestor restaurant',e:'🏰',bk:'ui-trofe',pris:350,tekst:'6 bord og kjempestore kasser.'}];
+function butikkVarer(){ return butikkVarer0().map(v=>{ const k=v.bk; if(k&&BILDER[k]) v.e=imgTag(k,''); return v; }); }
+function butikkVarer0(){
+  const v=[];
+  if(S.niva<5){ const n=NIVA_KJOP[S.niva+1]; v.push({kat:'Nye ingredienser',...n,kjop:()=>{ S.niva++; nyttNiva(); }}); }
+  for(let l=2;l<=3;l++){ const L=LOKALER[l]; if(S.lokaler===l-1) v.push({kat:'Restauranten',...L,kjop:()=>{ S.lokaler=l; meld(`${L.e} ${L.n}!`,3); }}); else if(S.lokaler>=l) v.push({kat:'Restauranten',...L,kjopt:1}); }
+  for(const id in HJELPERE){ const h=HJELPERE[id]; if(S.niva<h.krav) continue; v.push({kat:'Medhjelpere (lønn hver uke)',n:h.n,e:h.e,bk:id,pris:h.pris,tekst:`${h.tekst} Lønn: ${h.lonn} 🪙 i uka.`,kjopt:S.eie[id],kjop:()=>{ S.eie[id]=1; meld(`${h.e} ${h.n} jobber nå for deg!`,3); }}); }
+  for(const id in MASKINER){ const m=MASKINER[id]; if(S.niva<m.krav) continue; v.push({kat:'Maskiner',n:m.n,e:m.e,bk:'ikon-'+id,pris:m.pris,tekst:m.tekst,kjopt:S.eie[id],kjop:()=>{ S.eie[id]=1; meld(`${m.e} ${m.n} er på plass!`,3); }}); }
+  return v;
+}
+function nyttNiva(){
+  const n=S.niva; const N=NIVA_KJOP[n];
+  meld(`${N.e} ${N.n}! ${N.tekst}`,4);
+  oppdaterSkilt();
+}
+function oppdaterSkilt(){
+  settHtml(skGulrot,S.niva>=1?'🥕 Gulrøtter':'🔒 🥕 Kjøp i butikken'); settHtml(skPotet,S.niva>=2?'🥔 Poteter':'🔒 🥔 Kjøp i butikken');
+  settHtml(skKorn,S.niva>=4?'🌾 Korn':'🔒 🌾 Kjøp i butikken'); settHtml(beiteSkilt,S.niva>=5?'🐄 Kuer':S.niva>=4?'🐔 Høner':'🔒 🐄 Kjøp i butikken');
+  skHm.synlig=S.niva>=4; settHtml(skHm,'🚜 Høstemaskin'); hostemaskin.visible=S.niva>=4; hmHinder.aktiv=S.niva>=4&&!iMaskin;
+}
+// meny
+let menyFane='butikk', menyValg=0, menyVarer=[];
+const meny=document.getElementById('meny'), menyInn=document.getElementById('menyInnhold');
+function apneMeny(f){ menyFane=f||menyFane; meny.hidden=false; pause=true; menyValg=0; tegnMeny(); }
+function lukkMeny(){ meny.hidden=true; pause=false; }
+function tegnMeny(){
+  document.getElementById('fButikk').classList.toggle('aktiv',menyFane==='butikk'); document.getElementById('fBok').classList.toggle('aktiv',menyFane==='bok');
+  if(menyFane==='butikk'){
+    menyVarer=butikkVarer(); let h=`<div style="font-size:22px;font-weight:bold">Du har 🪙 ${S.mynter}</div>`; let kat='';
+    const kjopbare=menyVarer.filter(v=>!v.kjopt); menyValg=Math.max(0,Math.min(menyValg,kjopbare.length-1));
+    let idx=0;
+    for(const v of menyVarer){ if(v.kat!==kat){ kat=v.kat; h+=`<div class="kat">${kat}</div>`; }
+      if(v.kjopt){ h+=`<div class="vare kjopt"><div class="ve">${v.e}</div><div class="vt"><div class="vn">${v.n}</div><div class="vb">${v.tekst}</div></div><div class="vp">✓ Kjøpt</div></div>`; continue; }
+      const i=idx++; h+=`<div class="vare ${i===menyValg?'valgt':''} ${S.mynter<v.pris?'dyr':''}" data-i="${i}"><div class="ve">${v.e}</div><div class="vt"><div class="vn">${v.n}</div><div class="vb">${v.tekst}</div></div><div class="vp">🪙 ${v.pris}</div></div>`; }
+    if(S.eie&&Object.keys(HJELPERE).some(id=>S.eie[id])){ const l=Object.keys(HJELPERE).filter(id=>S.eie[id]).reduce((a,id)=>a+HJELPERE[id].lonn,0); h+=`<div class="kat">Lønn hver uke: ${l} 🪙. Har du ikke nok mynter, blir hjelperne bare litt slitne og jobber saktere.</div>`; }
+    menyInn.innerHTML=medBilder(h); menyVarer=kjopbare;
+    menyInn.querySelectorAll('.vare[data-i]').forEach(el=>el.onclick=()=>{ menyValg=+el.dataset.i; kjopValgt(); });
+    const v=menyInn.querySelector('.vare.valgt'); if(v) v.scrollIntoView({block:'nearest'});
+  } else {
+    let h=`<div style="font-size:20px;font-weight:bold">⭐ ${Object.keys(S.bok).length} av ${RETTER.length} oppskrifter</div><div class="bok">`;
+    for(const k of RETTER){ const n=nivaFor(k); const p=PROD[k]; const kjent=S.bok[k];
+      const st=p?STT[p.st].n:''; 
+      if(n>S.niva) h+=`<div class="side last"><div class="se">🔒</div><div class="sn">???</div></div>`;
+      else h+=`<div class="side ${kjent?'':'ukjent'}"><div class="se">${kjent?ikon(k):'❓'}</div><div class="sn">${kjent?I[k].n+' ⭐':'Ukjent rett'}</div><div class="si">${p.inn.map(ikon).join(' + ')}</div><div style="font-size:12px">${st}</div></div>`; }
+    menyInn.innerHTML=medBilder(h+'</div>');
+  }
+}
+function kjopValgt(){
+  const v=menyVarer[menyValg]; if(!v) return;
+  if(S.mynter<v.pris){ LYD.nei(); meld(`Du trenger ${v.pris-S.mynter} mynter til`,2,false); return; }
+  S.mynter-=v.pris; v.kjop(); LYD.stjerne(); lagre(); oppdaterHud(); tegnMeny();
+}
+document.getElementById('butikkKnapp').innerHTML=medBilder('🛒'); if(BILDER['ui-pilbue']) document.getElementById('tX').innerHTML=imgTag('ui-pilbue','');
+if(BILDER['ui-butikk']){ document.getElementById('fButikk').innerHTML=medBilder('🛒 Butikk'); document.getElementById('fBok').innerHTML=medBilder('📖 Oppskrifter'); }
+document.getElementById('fButikk').onclick=()=>{menyFane='butikk';tegnMeny();};
+document.getElementById('fBok').onclick=()=>{menyFane='bok';tegnMeny();};
+document.getElementById('fLukk').onclick=lukkMeny;
+
+// ---------- Uke og lønn ----------
+function oppdaterUke(dt){
+  S.ukeT+=dt;
+  if(S.ukeT>=UKE_LENGDE){ S.ukeT=0; S.uke++;
+    const l=Object.keys(HJELPERE).filter(id=>S.eie[id]).reduce((a,id)=>a+HJELPERE[id].lonn,0);
+    if(l>0){ if(S.mynter>=l){ S.mynter-=l; S.slitne=false; meld(`📅 Uke ${S.uke}! Du betalte ${l} 🪙 i lønn. Hjelperne er glade!`,4); }
+      else { S.mynter=0; S.slitne=true; meld(`📅 Uke ${S.uke}! Ikke nok mynter til lønn. Hjelperne er litt slitne og jobber saktere.`,5); } }
+    lagre(); }
+}
+const fartFaktor=()=>1;
+
+// ---------- Hint (veiviser) ----------
+let hintMal=null;
+const pilMarkor=gruppe(mesh('kjegle',0xffb000,.6,.9,.6,0,0,0)); pilMarkor.children[0].rotation.x=Math.PI; scene.add(pilMarkor);
+const fotPil=gruppe(mesh('kjegle',0xffb000,.35,.8,.35,0,0,0)); fotPil.children[0].rotation.x=Math.PI/2; fotPil.children[0].position.z=1.3; scene.add(fotPil);
+function kildeHint(k){
+  const sopp=()=>{ let b=null,bd=1e9; for(const s of soppSteder){ if(s.k==='sopp'){ const d=s.pos.distanceTo(spiller.position); if(d<bd){bd=d;b=s.pos;} } } return b||new THREE.Vector3(30,0,-20); };
+  const aaker=type=>{ const l=aakre.filter(p=>p.type===type); const m=l.find(p=>p.st==='moden'); if(m) return {t:`Høst ${navnSm(type)} på gården`,p:m.pos}; const tom=l.find(p=>p.st==='tom'); if(tom) return {t:`Så ${navnSm(type)} på gården`,p:tom.pos}; return {t:`Vent til ${navnSm(type)} har vokst`,p:l[0].pos}; };
+  switch(k){
+    case 'sopp': return {t:'Gå til skogen og plukk sopp 🍄 (ikke den røde med prikker!)',p:sopp()};
+    case 'gulrot': return aaker('gulrot');
+    case 'potet': return aaker('potet');
+    case 'korn': { const m=aakre.find(p=>p.type==='korn'&&p.st==='moden'); if(iMaskin) return m?{t:'Kjør over det gule kornet 🌾',p:m.pos}:{t:'Vent til kornet vokser, eller trykk B for å gå ut',p:aakre.find(p=>p.type==='korn').pos};
+      const tom=aakre.find(p=>p.type==='korn'&&p.st==='tom'); if(!m&&tom) return {t:'Så korn på kornåkeren',p:tom.pos}; return {t:'Kjør høstemaskinen 🚜 og høst korn',p:hostemaskin.position}; }
+    case 'kjott': { const v=villsvin.filter(v=>!v.doed)[0]; const b=bakkeTing.find(b=>b.k==='kjott'); if(b) return {t:'Plukk opp kjøttet',p:b.pos}; return {t:'Gå til skogen og skyt et villsvin med pil og bue (X) 🏹',p:v?v.pos:new THREE.Vector3(35,0,-30)}; }
+    case 'egg': return {t:'Hent egg i hønsehuset 🐔',p:new THREE.Vector3(38,0,21.5)};
+    case 'melk': return {t:'Melk kuene 🐄',p:kuer.find(k=>k.klar)?.pos||kuer[0].pos};
+    case 'baer': return {t:'Plukk bær i skogkanten 🫐',p:(busker.find(b=>b.klar)||busker[0]).pos};
+  }
+  return {t:'',p:null};
+}
+function finnHint(k,dybde=0){
+  if(dybde>6) return null;
+  const fulle=holder&&holder!==k;
+  // ferdig et sted?
+  for(const s of stasjoner){ if(S.niva<s.kravNiva) continue; const klar=(s.type==='brett'&&s.res===k)||((s.status==='ferdig')&&s.res===k)||(s.type==='benk'&&s.innhold.length&&resultat('benk',s.innhold)===k&&(s.innhold.length>1||s.innhold[0]===k));
+    if(klar) return fulle?tomHender():{t:`Ta ${ikon(k)} ${navnSm(k)} fra ${STT[s.type].n.toLowerCase()}`,p:s.pos}; }
+  if(kasser[k]&&S.kasser[k]>0) return fulle?tomHender():{t:`Ta ${ikon(k)} ${navnSm(k)} fra kassen`,p:kasser[k].pos};
+  if(I[k].t==='raa'){ if(kurv.includes(k)) return {t:'Gå inn på kjøkkenet med kurven 🧺',p:DOR_N.clone().add(new THREE.Vector3(0,0,2))}; return kildeHint(k); }
+  const p=PROD[k]; if(!p) return null;
+  const typ=stasjoner.filter(s=>s.type===p.st&&S.niva>=s.kravNiva);
+  // en stasjon som er i gang med riktig ting?
+  for(const s of typ){
+    const inn=s.innhold;
+    if(s.type==='brett'){ if(inn[0]===p.inn[0]&&!s.res) return fulle?tomHender():{t:`Trykk A mange ganger for å ${inn[0]==='potet'?'skrelle':'kutte'}! 🔪`,p:s.pos}; continue; }
+    if((s.status==='koker')&&nkl(inn)===nkl(p.inn)) return {t:`Vent litt, ${navnSm(k)} lages...`,p:s.pos};
+  }
+  // finn en stasjon som kan brukes (tom eller delvis riktig)
+  let valgt=null, mangler=null;
+  for(const s of typ){
+    if(s.type==='brett'){ if(!inn0(s)) { valgt=s; mangler=p.inn.slice(); break; } continue; }
+    if(s.status==='svidd'||s.status==='ferdig'&&s.type!=='benk') continue;
+    const rest=p.inn.slice(); let ok=true; for(const x of s.innhold){ const i=rest.indexOf(x); if(i<0){ok=false;break;} rest.splice(i,1); }
+    if(ok&&(!valgt||rest.length<mangler.length)){ valgt=s; mangler=rest; }
+  }
+  if(!valgt){ const s=typ.find(s=>s.status==='ferdig'||s.status==='svidd'||(s.type==='brett'&&s.res))||typ[0]; if(!s) return null;
+    return fulle?tomHender():{t:`Tøm ${STT[s.type].n.toLowerCase()} først (ta ut det som er der)`,p:s.pos}; }
+  if(!mangler.length){ return {t:`Start ${STT[valgt.type].n.toLowerCase()}`,p:valgt.pos}; }
+  if(holder&&mangler.includes(holder)) return {t:`Legg ${ikon(holder)} ${navnSm(holder)} i ${STT[valgt.type].n.toLowerCase()}`,p:valgt.pos};
+  for(const m of mangler){ const h=finnHint(m,dybde+1); if(h) return h; }
+  return null;
+}
+function inn0(s){ return s.innhold.length>0; }
+function tomHender(){ const s=stasjoner.find(s=>s.type==='soppel'); const kasse=kasser[holder]&&kasseAktiv(holder)?kasser[holder]:null; return {t:`Hendene er fulle. Legg ${ikon(holder)} i ${kasse?'kassen':'søpla 🗑️'}`,p:kasse?kasse.pos:s.pos}; }
+let hintTimer=0, sisteHint='';
+function oppdaterHint(dt){
+  hintTimer-=dt; if(hintTimer>0) return; hintTimer=.3;
+  let h=null;
+  const venter=gjester.filter(g=>g.st==='venter').sort((a,b)=>a.talm-b.talm);
+  if(iMaskin){ h=kildeHint('korn'); }
+  else if(venter.length){
+    const gj=venter.find(g=>g.bestilling===holder)||venter[0];
+    if(holder===gj.bestilling) h={t:`Gi ${ikon(holder)} ${navnSm(holder)} til gjesten`,p:gj.b.pos};
+    else if(holder&&I[holder].t!=='raa'&&I[holder].t!=='del'&&!venter.some(g=>g.bestilling===holder)) h={t:`${ikon(holder)} Den retten har ingen bestilt. Legg den i søpla 🗑️`,p:stasjoner.find(s=>s.type==='soppel').pos};
+    else h=finnHint(gj.bestilling);
+    if(h&&gj.vip) h.t='👑 '+h.t;
+  } else {
+    const billig=butikkVarer().filter(v=>!v.kjopt).sort((a,b)=>a.pris-b.pris)[0];
+    if(billig&&S.mynter>=billig.pris) h={t:document.body.classList.contains('touch')?'Du har nok mynter! Trykk på 🛒 oppe for butikken':`Du har nok mynter! Trykk <span class="knapp kY">Y</span> for butikken 🛒`,p:null};
+    else if(kurv.length) h={t:'Gå inn på kjøkkenet og tøm kurven 🧺',p:DOR_N.clone().add(new THREE.Vector3(0,0,2))};
+    else h={t:'Venter på gjester... Hent gjerne mer sopp 🍄',p:null};
+  }
+  if(!h) h={t:'Prøv å lage noe godt!',p:null};
+  hintMal=h.p;
+  const el=document.getElementById('hint'); const ht=medBilder(h.t); if(el.dataset.t!==ht){ el.dataset.t=ht; el.innerHTML=ht; }
+  if(h.t!==sisteHint){ sisteHint=h.t; si(h.t); }
+}
+
+// ---------- Input ----------
+const taster={}; const knapp={A:0,B:0,X:0,Y:0}; const forrige={A:0,B:0,X:0,Y:0}; let trykt={};
+addEventListener('keydown',e=>{ taster[e.code]=true; if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); });
+addEventListener('keyup',e=>{ taster[e.code]=false; });
+const touchStikke={x:0,z:0}; const touchKnapp={A:0,B:0,X:0,Y:0};
+(function(){
+  const t=document.getElementById('touch'), st=document.getElementById('stikke'), prikk=st.querySelector('i');
+  addEventListener('touchstart',()=>{ t.hidden=false; document.body.classList.add('touch'); },{once:true});
+  let id=null;
+  function flytt(e){ for(const to of e.changedTouches){ if(to.identifier!==id) continue; const r=st.getBoundingClientRect(); let dx=(to.clientX-r.left-r.width/2)/(r.width/2), dz=(to.clientY-r.top-r.height/2)/(r.height/2); const l=Math.hypot(dx,dz); if(l>1){dx/=l;dz/=l;} touchStikke.x=dx; touchStikke.z=dz; prikk.style.transform=`translate(${dx*45}px,${dz*45}px)`; } e.preventDefault(); }
+  st.addEventListener('touchstart',e=>{ id=e.changedTouches[0].identifier; flytt(e); },{passive:false});
+  st.addEventListener('touchmove',flytt,{passive:false});
+  const slutt=e=>{ for(const to of e.changedTouches) if(to.identifier===id){ id=null; touchStikke.x=touchStikke.z=0; prikk.style.transform=''; } };
+  st.addEventListener('touchend',slutt); st.addEventListener('touchcancel',slutt);
+  for(const k of ['A','B','X']){ const b=document.getElementById('t'+k); b.addEventListener('touchstart',e=>{touchKnapp[k]=1;e.preventDefault();},{passive:false}); b.addEventListener('touchend',e=>{touchKnapp[k]=0;e.preventDefault();},{passive:false}); }
+})();
+let stikke={x:0,z:0}, gpStart=0, gpForrigeStart=0, gpLB=0,gpRB=0,gpForrigeLB=0,gpForrigeRB=0, gpOpp=0,gpNed=0,gpForrigeOpp=0,gpForrigeNed=0;
+function lesInput(){
+  let x=0,z=0;
+  if(taster.ArrowLeft||taster.KeyA) x-=1; if(taster.ArrowRight||taster.KeyD) x+=1; if(taster.ArrowUp||taster.KeyW) z-=1; if(taster.ArrowDown||taster.KeyS) z+=1;
+  const ny={A:taster.Space||taster.KeyE||taster.Enter?1:0,B:taster.KeyQ||taster.Escape||taster.Backspace?1:0,X:taster.KeyF?1:0,Y:taster.Tab||taster.KeyM||taster.KeyY?1:0};
+  gpStart=0; gpLB=0; gpRB=0; gpOpp=0; gpNed=0;
+  const pads=navigator.getGamepads?navigator.getGamepads():[];
+  for(const gp of pads){ if(!gp) continue;
+    const ax=gp.axes[0]||0, az=gp.axes[1]||0; if(Math.hypot(ax,az)>.2){ x+=ax; z+=az; }
+    if(gp.buttons[14]?.pressed) x-=1; if(gp.buttons[15]?.pressed) x+=1; if(gp.buttons[12]?.pressed){z-=1;gpOpp=1;} if(gp.buttons[13]?.pressed){z+=1;gpNed=1;}
+    if(az<-.6) gpOpp=1; if(az>.6) gpNed=1;
+    if(gp.buttons[0]?.pressed) ny.A=1; if(gp.buttons[1]?.pressed) ny.B=1; if(gp.buttons[2]?.pressed) ny.X=1; if(gp.buttons[3]?.pressed) ny.Y=1;
+    if(gp.buttons[9]?.pressed) gpStart=1; if(gp.buttons[4]?.pressed) gpLB=1; if(gp.buttons[5]?.pressed) gpRB=1;
+  }
+  x+=touchStikke.x; z+=touchStikke.z; for(const k in touchKnapp) if(touchKnapp[k]) ny[k]=1;
+  const l=Math.hypot(x,z); if(l>1){x/=l;z/=l;}
+  stikke={x,z};
+  trykt={}; for(const k in ny){ trykt[k]=ny[k]&&!forrige[k]; forrige[k]=ny[k]; }
+  trykt.Start=gpStart&&!gpForrigeStart; gpForrigeStart=gpStart;
+  trykt.LB=gpLB&&!gpForrigeLB; gpForrigeLB=gpLB; trykt.RB=gpRB&&!gpForrigeRB; gpForrigeRB=gpRB;
+  trykt.Opp=gpOpp&&!gpForrigeOpp; gpForrigeOpp=gpOpp; trykt.Ned=gpNed&&!gpForrigeNed; gpForrigeNed=gpNed;
+}
+// menynavigasjon med tastatur
+addEventListener('keydown',e=>{
+  if(meny.hidden) return;
+  if(e.code==='ArrowDown'||e.code==='KeyS'){ menyValg++; tegnMeny(); }
+  if(e.code==='ArrowUp'||e.code==='KeyW'){ menyValg=Math.max(0,menyValg-1); tegnMeny(); }
+  if(e.code==='ArrowLeft'||e.code==='ArrowRight'||e.code==='KeyR'){ menyFane=menyFane==='butikk'?'bok':'butikk'; tegnMeny(); }
+});
+addEventListener('keydown',e=>{ if(e.code==='KeyR'&&meny.hidden&&startSkjerm.hidden) apneMeny('bok'); });
+
+// ---------- HUD ----------
+function oppdaterHud(){
+  document.getElementById('mynter').innerHTML=medBilder('🪙 '+S.mynter);
+  document.getElementById('stjerner').innerHTML=medBilder(`⭐ ${Object.keys(S.bok).length}/${RETTER.length}`);
+  document.getElementById('kurv').innerHTML=medBilder('🧺 ')+''+(kurv.length?kurv.map(ikon).join(''):'')+` <span style="font-size:14px">${kurv.length}/${KURVMAKS()}</span>`;
+  document.getElementById('hendene').innerHTML='✋ '+(holder?ikon(holder):'');
+}
+document.getElementById('butikkKnapp').onclick=()=>{ if(startSkjerm.hidden&&meny.hidden) apneMeny('butikk'); };
+document.getElementById('lyd').onclick=()=>{ lydPaa=!lydPaa; document.getElementById('lyd').textContent=lydPaa?'🔊':'🔇'; if(!lydPaa&&window.speechSynthesis) speechSynthesis.cancel(); };
+
+// ---------- Hovedløkke ----------
+let pause=true, tid=0, forrigeT=performance.now();
+const kamMal=new THREE.Vector3();
+const promptEl=document.getElementById('prompt');
+let lagreT=0, malInter=null;
+const markRing=new THREE.Mesh(new THREE.RingGeometry(.9,1.1,32),new THREE.MeshBasicMaterial({color:0xffee00,transparent:true,opacity:.8,side:THREE.DoubleSide}));
+markRing.rotation.x=-Math.PI/2; markRing.position.y=.06; scene.add(markRing);
+
+function finnInteraktiv(){
+  const fram=spiller.position.clone().addScaledVector(retning,.7);
+  let best=null,bd=1e9;
+  for(const o of interaktive){
+    if(!o.aktiv()) continue;
+    const d=Math.hypot(o.pos.x-fram.x,o.pos.z-fram.z);
+    if(d<o.r+.5&&d<bd){ const t=o.tekst(); if(t===null) continue; bd=d; best=o; }
+  }
+  return best;
+}
+function steg(dt){
+  tid+=dt;
+  // bevegelse
+  const fart=iMaskin?10:7;
+  const mv=new THREE.Vector3(stikke.x,0,stikke.z);
+  const l=mv.length();
+  if(l>.1){ retning.copy(mv).normalize(); }
+  const kropp=iMaskin?hostemaskin:spiller;
+  if(l>.1){ kropp.position.addScaledVector(mv,fart*dt); const mal=Math.atan2(retning.x,retning.z); let dr=mal-kropp.rotation.y; while(dr>Math.PI) dr-=Math.PI*2; while(dr<-Math.PI) dr+=Math.PI*2; kropp.rotation.y+=dr*Math.min(1,dt*14); }
+  kolliser(kropp.position,iMaskin?1.4:.45);
+  if(iMaskin){ spiller.position.copy(hostemaskin.position); spiller.visible=false;
+    const foran=hostemaskin.position.clone().addScaledVector(retning,1.6);
+    for(const p of aakre){ if(p.type!=='korn') continue; const d=Math.hypot(p.pos.x-foran.x,p.pos.z-foran.z);
+      if(d<1.7){ if(p.st==='moden'){ if(S.kasser.korn<KAPASITET()){ S.kasser.korn++; flyt('+1 🌾',p.pos); LYD.plukk(); } else if(!steg.fullVarsel){ steg.fullVarsel=1; meld('Kornkassen er full!',2); setTimeout(()=>steg.fullVarsel=0,5000);} scene.remove(p.plante); p.plante=null; p.st='tom'; }
+        else if(p.st==='tom') saa(p); } }
+    hostemaskin.children[2].rotation.x+=dt*10;
+    if(trykt.B||trykt.A){ iMaskin=false; spiller.visible=true; spiller.position.copy(hostemaskin.position).add(new THREE.Vector3(2.2,0,0)); hmHinder.x=hostemaskin.position.x; hmHinder.z=hostemaskin.position.z; hmHinder.aktiv=true; trykt.A=false; }
+  }
+  animerGange(spiller,l*fart,tid); if(spillerAnimT>0) spillerAnimT-=dt; knutPose(l);
+  if(hostemaskin.userData.sprite) byttSprite(hostemaskin.userData.sprite,iMaskin&&BILDER.knutHostemaskin?'knutHostemaskin':'ikon-hostemaskin');
+  // kutte-animasjon
+  if(hakkAnim>0){ hakkAnim-=dt; const u=spiller.userData; if(u.a2) u.a2.rotation.x=-1.2+Math.sin(hakkAnim*40)*.6; }
+  if(holder&&spiller.userData.a1&&l<.1){ spiller.userData.a1.rotation.x=-1; spiller.userData.a2.rotation.x=-1; }
+  kurvMesh.visible=!SPS&&(kurv.length>0||!inneIRestauranten(spiller.position));
+
+  // interaksjon
+  malInter=iMaskin?null:finnInteraktiv();
+  if(malInter){ markRing.visible=true; markRing.position.x=malInter.pos.x; markRing.position.z=malInter.pos.z; markRing.scale.setScalar(Math.max(.6,malInter.r*.8)); const t=malInter.tekst(); promptEl.hidden=false; const ny=`<span class="knapp kA">A</span>${t}`; if(promptEl.innerHTML!==ny) promptEl.innerHTML=ny; }
+  else { markRing.visible=false; promptEl.hidden=!(holder&&!iMaskin); if(holder&&!iMaskin){ const ny=`<span class="knapp kB">B</span>Slipp ${navnSm(holder)}`; if(promptEl.innerHTML!==ny) promptEl.innerHTML=ny; } }
+  if(iMaskin){ promptEl.hidden=false; promptEl.innerHTML='<span class="knapp kB">B</span>Gå ut av høstemaskinen'; }
+  if(trykt.A&&malInter&&!iMaskin){ malInter.bruk(); oppdaterHud(); }
+  if(trykt.B&&holder&&!iMaskin){ leggPaaBakken(holder,spiller.position.clone().addScaledVector(retning,1)); settHolder(null); LYD.legg(); }
+  if(trykt.X) skyt();
+  if(trykt.Y||trykt.Start){ apneMeny('butikk'); return; }
+
+  tomKurv(dt);
+  oppdaterStasjoner(dt); oppdaterGjester(dt); oppdaterSopp(dt); oppdaterVillsvin(dt); oppdaterPiler(dt); oppdaterAakre(dt); oppdaterBeite(dt);
+  oppdaterMaskiner(dt); oppdaterHjelpere(dt); oppdaterBuer(dt); oppdaterUke(dt); oppdaterHint(dt);
+  vinger.rotation.z+=dt*.8;
+  { const px=spiller.position.x,pz=spiller.position.z; for(const t of traer){ const dz=t.position.z-pz; t.visible=!(dz>.5&&dz<13&&Math.abs(t.position.x-px)<4.5+dz*.25); } }
+  // kasser
+  for(const k in kasser){ const ks=kasser[k]; const a=kasseAktiv(k); ks.g.visible=a; ks.h.aktiv=a; ks.e.synlig=a; if(a){ ks.e.d.className='lapp kasse'+(S.kasser[k]?'':' tom'); settHtml(ks.e,`${ikon(k)} ${S.kasser[k]}`); } }
+  // hintmarkør
+  if(hintMal){ pilMarkor.visible=true; pilMarkor.position.set(hintMal.x,3.2+Math.sin(tid*4)*.3,hintMal.z); pilMarkor.rotation.y+=dt*2;
+    const d=new THREE.Vector3().subVectors(hintMal,spiller.position); d.y=0; fotPil.visible=d.length()>4; fotPil.position.copy(kropp.position); fotPil.position.y=.15; fotPil.rotation.y=Math.atan2(d.x,d.z); }
+  else { pilMarkor.visible=false; fotPil.visible=false; }
+  // snakkeboble Knut
+  if(knutSnakkT>0){ knutSnakkT-=dt; if(knutSnakkT<=0) settHtml(knutSnakk,''); }
+  if(meldTimer>0){ meldTimer-=dt; if(meldTimer<=0) document.getElementById('meldning').classList.remove('vis'); }
+  // uke
+  const igjen=Math.ceil(UKE_LENGDE-S.ukeT); const har=Object.keys(HJELPERE).some(id=>S.eie[id]);
+  { const smal=innerWidth<600; const ut=medBilder(smal?`📅 ${S.uke}`:`📅 Uke ${S.uke}`)+(har&&!smal?` · lønn om ${Math.floor(igjen/60)}:${String(igjen%60).padStart(2,'0')}`:'')+(S.slitne?' 😴':''); const el=document.getElementById('uke'); if(el.dataset.t!==ut){el.dataset.t=ut; el.innerHTML=ut;} }
+  lagreT+=dt; if(lagreT>5){ lagreT=0; lagre(); }
+  if(document.body.classList.contains('touch')){
+    document.getElementById('tX').classList.toggle('av',S.niva<3||iMaskin);
+    document.getElementById('tB').classList.toggle('av',!holder&&!iMaskin);
+    const hb=document.getElementById('hud').getBoundingClientRect().bottom; document.getElementById('hint').style.top=(hb+6)+'px';
+  }
+}
+function tegn(dt){
+  const kropp=iMaskin?hostemaskin:spiller;
+  kamMal.set(kropp.position.x,0,kropp.position.z);
+  const avst=(inneIRestauranten(spiller.position)?1:1.25)*(camera.aspect<.8?1.4:1);
+  const onsket=new THREE.Vector3(kamMal.x,15*avst,kamMal.z+12*avst);
+  camera.position.lerp(onsket,Math.min(1,dt*4));
+  camera.lookAt(camera.position.x,0,camera.position.z-12*avst);
+  renderer.render(scene,camera);
+  oppdaterEtiketter();
+}
+function lop(){
+  const na=performance.now(); const dt=Math.min(.05,(na-forrigeT)/1000); forrigeT=na;
+  lesInput();
+  if(!meny.hidden){
+    if(trykt.B||trykt.Y||trykt.Start) lukkMeny();
+    else { if(trykt.A&&menyFane==='butikk') kjopValgt(); if(trykt.Ned){menyValg++;tegnMeny();} if(trykt.Opp){menyValg=Math.max(0,menyValg-1);tegnMeny();} if(trykt.LB||trykt.RB){ menyFane=menyFane==='butikk'?'bok':'butikk'; tegnMeny(); } }
+  } else if(!document.getElementById('finale').hidden){ if(trykt.A||trykt.B) { document.getElementById('finale').hidden=true; pause=false; } }
+  else if(!startSkjerm.hidden){ if(trykt.A) startSpill(false); }
+  else if(!pause) steg(dt);
+  tegn(dt);
+  requestAnimationFrame(lop);
+}
+const startSkjerm=document.getElementById('start');
+if(BILDER.tittelbilde) document.getElementById('tittelPlass').innerHTML=`<img id="tittel" src="${BILDER.tittelbilde}">`;
+if(BILDER.ikonDummy){}
+function startSpill(nytt){
+  if(nytt){ S=NY(); for(const k in kasser) S.kasser[k]=0; lagre(); for(const id in hj){ scene.remove(hj[id].g); fjernEtikett(hj[id].e); delete hj[id]; } }
+  startSkjerm.hidden=true; pause=false; forrige.A=1; oppdaterSkilt(); oppdaterHud();
+  if(!S.velkommen){ S.velkommen=true; setTimeout(()=>meld('Hei, kokk Knut! Gjestene er sultne. Følg den gule pilen!',4.5),400); }
+  try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); AC.resume(); }catch(e){}
+}
+document.getElementById('bFortsett').onclick=()=>startSpill(false);
+let nyttBekreft=false; document.getElementById('bNytt').onclick=()=>{ if(S.servert===0&&!Object.keys(S.bok).length||nyttBekreft) startSpill(true); else { nyttBekreft=true; document.getElementById('bNytt').textContent='⚠️ Trykk igjen for å slette alt og starte på nytt'; } };
+document.getElementById('bFinale').onclick=()=>{ document.getElementById('finale').hidden=true; pause=false; };
+if(!S.servert&&!Object.keys(S.bok).length) document.getElementById('bFortsett').textContent='▶ Start';
+for(const k of ['egg']) ;
+oppdaterSkilt(); oppdaterHud();
+// startavlinger: noen gulrøtter/poteter/korn er ferdige når man låser opp
+for(const p of aakre){ saa(p); p.t=p.vekst; }
+
+// testkrok
+window.kk={S,get S2(){return S},spiller,stasjoner,kasser,gjester,aakre,kurv,I,PROD,finnHint,settHolder,get holder(){return holder},steg,startSpill,apneMeny,lukkMeny,trykk:(k)=>{forrige[k]=0;},camera,renderer,scene,tegn,interaktive,hostemaskin,villsvin,soppSteder,leggIKurv,oppdagelse,bord,lagre};
+requestAnimationFrame(lop);
+</script>
+</body>
+</html>

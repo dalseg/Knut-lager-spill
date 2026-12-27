@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Spøkelsesklippene</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../felles/ikoner/ikon-192.png">
+<link rel="apple-touch-icon" href="../felles/ikoner/ikon-180.png">
+<script src="../felles/app.js"></script>
+<style>
+  :root { --bg:#0d0b24; --ink:#fff; --accent:#ffd34d; color-scheme:dark; }
+  html,body { margin:0; height:100%; background:var(--bg); overflow:hidden; color:var(--ink);
+    font-family: "Trebuchet MS", system-ui, sans-serif; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  canvas { display:block; width:100%; height:100%; }
+  #ui { position:fixed; inset:0; pointer-events:none; }
+  .btn { position:absolute; pointer-events:auto; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,.18); border:3px solid rgba(255,255,255,.5); font-size:40px; width:96px; height:96px; }
+  .btn.on { background:rgba(255,211,77,.55); }
+  .btn small { position:absolute; bottom:-22px; font-size:14px; color:#fff; text-shadow:0 1px 2px #000; }
+  #btnBoo { right:calc(24px + env(safe-area-inset-right,0px)); bottom:calc(40px + env(safe-area-inset-bottom,0px)); }
+  #btnInv { right:calc(136px + env(safe-area-inset-right,0px)); bottom:calc(40px + env(safe-area-inset-bottom,0px)); }
+  #btnFly { right:calc(80px + env(safe-area-inset-right,0px)); bottom:calc(160px + env(safe-area-inset-bottom,0px)); }
+  #stickZone { position:absolute; left:0; top:0; bottom:0; width:50%; pointer-events:auto; }
+  #stickBase, #stickKnob { position:absolute; border-radius:50%; pointer-events:none; display:none; }
+  #stickBase { width:140px; height:140px; margin:-70px 0 0 -70px; background:rgba(255,255,255,.12); border:3px solid rgba(255,255,255,.4); }
+  #stickKnob { width:64px; height:64px; margin:-32px 0 0 -32px; background:rgba(255,255,255,.6); }
+  #overlay { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+    background:rgba(13,11,36,.82); pointer-events:auto; padding:16px; }
+  #overlay h1 { font-size:clamp(34px,7vw,72px); margin:0 0 8px; color:var(--accent); text-shadow:0 4px 0 #6b3fd1; }
+  #overlay p { font-size:clamp(16px,2.6vw,24px); max-width:640px; margin:6px 0; line-height:1.4; }
+  #overlay .big { font-size:clamp(60px,12vw,120px); margin:8px; }
+  #overlay button { pointer-events:auto; margin-top:18px; font-size:30px; padding:16px 40px; border-radius:40px; border:none;
+    background:var(--accent); color:#2a1660; font-weight:bold; font-family:inherit; }
+  .hidden { display:none !important; }
+  .keys { opacity:.75; font-size:15px !important; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="stickZone"></div>
+  <div id="stickBase"></div><div id="stickKnob"></div>
+  <div class="btn" id="btnFly">⬆️<small>Fly</small></div>
+  <div class="btn" id="btnInv">✨<small>Usynlig</small></div>
+  <div class="btn" id="btnBoo">💥<small>BØ!</small></div>
+</div>
+<div id="overlay">
+  <div class="big">👻</div>
+  <h1>Spøkelsesklippene</h1>
+  <p>Du er et spøkelse! Gå, fly og svev gjennom vegger. Fly over de 8 høye klippene. På hver klippe venter en boss: flammeboss og isboss annenhver gang!</p>
+  <p>Blir du <b>usynlig</b>, kan ingen spøkelser ta deg! Rop <b>BØ!</b> for å skremme dem. Når en boss blir sliten, er det lurt å skyte. Slår du en boss, får du kraften dens!</p>
+  <p class="keys">Tastatur: piltaster/WASD = gå og fly · Mellomrom = fly · X = BØ! · C = usynlig</p>
+  <button id="startBtn">SPILL! ▶</button>
+</div>
+
+<script>
+/* =====================================================================
+   BYTT GRAFIKK HER
+   Sett en bilde-fil (f.eks. "bilder/spiller.png") i stedet for null,
+   så tegnes bildet i stedet for den enkle figuren.
+   ===================================================================== */
+const SPRITES = {
+  player:   "bilder/player.png",    // spilleren (hvitt spøkelse)
+  enemy:    "bilder/enemy.png",     // fiende-spøkelser (grønne)
+  boss:     "bilder/boss.png",      // flammebossen (stor, rød)
+  fireball: "bilder/fireball.png",  // ildkuler
+  boo:      "bilder/boo.png",       // BØ!-skuddet
+  candy:    "bilder/candy.png",     // godteri å plukke opp
+  flag:     "bilder/flag.png",      // sjekkpunkt-flagg (ikke nådd)
+  flagOn:   "bilder/flagOn.png",    // sjekkpunkt-flagg (nådd)
+  heart:    "bilder/heart.png",     // hjerte (liv)
+  iceBoss:  "bilder/iceBoss.png",   // isbossen
+  iceball:  "bilder/iceball.png",   // iskuler
+  frozen:   "bilder/frozen.png",    // spilleren frosset fast
+  booFire:  "bilder/booFire.png",   // ild-BØ!
+  booIce:   "bilder/booIce.png",    // is-BØ!
+  dizzy:    "bilder/dizzy.png",     // stjerner over en sliten boss
+  powerFire:"bilder/powerFire.png", // ild-kraft å plukke opp
+  powerIce: "bilder/powerIce.png",  // is-kraft å plukke opp
+  trophy:   "bilder/trophy.png",    // premiepokal
+  sky:      "bilder/sky.jpg",       // bakgrunn: himmel og fjell (gjentas sidelengs)
+};
+// Mønstre (teksturer) for klipper, vegger og bakke. Sett til null for enkle farger.
+const TEXTURES = {
+  rock:  "bilder/rock.jpg",    // klippene
+  brick: "bilder/brick.jpg",   // veggene man svever gjennom
+  grass: "bilder/grass.jpg",   // gresskanten på toppen
+  earth: "bilder/earth.jpg",   // bakken
+};
+// Figurene i bildene ser mot HØYRE. De snus automatisk når de går til venstre.
+const IMG = {};
+for (const k in SPRITES) if (SPRITES[k]) { IMG[k] = new Image(); IMG[k].src = SPRITES[k]; }
+const TEX = {};
+for (const k in TEXTURES) if (TEXTURES[k]) { TEX[k] = new Image(); TEX[k].src = TEXTURES[k]; }
+const patCache = {};
+// Gir et mønster der én rute er 'size' piksler bred, startet i (ox, oy).
+function pattern(key, size, ox = 0, oy = 0, rep = 'repeat') {
+  const im = TEX[key];
+  if (!im || !im.complete || !im.naturalWidth) return null;
+  const p = patCache[key + rep] || (patCache[key + rep] = ctx.createPattern(im, rep));
+  const s = size / im.naturalWidth;
+  if (p.setTransform) p.setTransform(new DOMMatrix([s, 0, 0, s, ox, oy]));
+  return p;
+}
+// Tegner bildet innenfor en boks (w x h) uten å strekke det.
+function drawSprite(key, x, y, w, h, flip, rot) {
+  const im = IMG[key];
+  if (!im || !im.complete || !im.naturalWidth) return false;
+  const s = Math.min(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+  ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(im, -dw/2, -dh/2, dw, dh); ctx.restore(); return true;
+}
+
+/* ===================== Oppsett ===================== */
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const VIEW_H = 720;                 // hvor mye av verden som vises i høyden
+const NUM_BOSSES = 8, BOSS_HP = 80;
+const WORLD_W = 900 + NUM_BOSSES * 1700, WORLD_H = 1600, GROUND = 1500;
+// Skade: vanlig BØ! = 2. Riktig type (ild mot is, is mot ild) = 5. Sliten boss = dobbelt.
+const DMG_NORMAL = 2, DMG_STRONG = 5;
+let scale = 1, viewW = 1280;
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
+  scale = cv.height / VIEW_H; viewW = cv.width / scale;
+}
+addEventListener('resize', resize); resize();
+
+// 8 klipper, hver høyere enn den forrige. På toppen av hver bor en boss.
+const cliffs = [];
+for (let i = 0; i < NUM_BOSSES; i++) cliffs.push({ x: 900 + i * 1700, w: 900, h: 220 + i * 95 });
+cliffs.forEach(c => c.y = GROUND - c.h);
+
+// Vegger man kan sveve gjennom (én før hver klippe)
+const walls = cliffs.map((c, i) => ({ x: c.x - 450, w: 70, h: Math.min(GROUND - 60, c.h + 280) }));
+walls.forEach(w => w.y = GROUND - w.h);
+
+// Sjekkpunkter på toppen av hver klippe
+const checkpoints = [{ x: 150, y: GROUND - 40, hit: true }]
+  .concat(cliffs.map(c => ({ x: c.x + 60, y: c.y - 40, hit: false })));
+
+let player, enemies, boos, fireballs, particles, candies, bosses, powerups, cam, state, shake, msgs, lastCP;
+// Bossen man kjemper mot nå = den første som ikke er slått
+const curBoss = () => bosses.find(b => !b.dead);
+
+function makeEnemies() {
+  const spots = [];
+  cliffs.forEach((c, i) => {
+    const n = i < 2 ? 1 : 2;   // flere fiender lenger ut
+    for (let j = 0; j < n; j++) spots.push([c.x - 650 + j * 380, c.y - 120 - j * 140]);
+  });
+  return spots.map(([x, y], i) => ({ x, y, hx: x, hy: y, t: i * 50, alive: true, w: 54, h: 58, dir: -1 }));
+}
+function makeCandies() {
+  const list = [];
+  for (let x = 300; x < WORLD_W - 300; x += 190) {
+    const top = surfaceY(x);
+    list.push({ x, y: top - 90 - (Math.sin(x / 300) + 1) * 120, got: false });
+  }
+  return list;
+}
+function surfaceY(x) {
+  for (const c of cliffs) if (x >= c.x && x <= c.x + c.w) return c.y;
+  return GROUND;
+}
+
+function reset(full) {
+  if (full) {
+    enemies = makeEnemies(); candies = makeCandies(); lastCP = checkpoints[0];
+    checkpoints.forEach((c, i) => c.hit = i === 0);
+    bosses = cliffs.map((c, i) => ({
+      idx: i, cliff: c, type: i % 2 === 0 ? 'fire' : 'ice',
+      x: c.x + c.w - 220, y: c.y - 250, w: 150, h: 160, hp: BOSS_HP, maxHp: BOSS_HP,
+      active: false, tx: 0, ty: 0, t: i * 37, throwT: 120, throws: 0, dizzyT: 0, invT: 0, nextInv: 480,
+      hurtT: 0, dead: false, dir: -1 }));
+    powerups = [];
+  }
+  player = { x: lastCP.x, y: lastCP.y - 40, vx: 0, vy: 0, w: 50, h: 60, dir: 1, onGround: false,
+             hearts: 5, hurtT: 0, invisible: 0, invCool: 0, booCool: 0, walk: 0, inWall: false, frozen: 0,
+             candy: player ? player.candy : 0, power: player ? player.power : 'normal' };
+  boos = []; fireballs = []; particles = []; msgs = [];
+  cam = { x: player.x - viewW / 3, y: player.y - VIEW_H / 2 }; shake = 0;
+}
+
+/* ===================== Kontroller ===================== */
+const keys = {};
+const input = { x: 0, up: false, boo: false, inv: false };
+addEventListener('keydown', e => { keys[e.code] = true; if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+addEventListener('keyup', e => keys[e.code] = false);
+
+// Flytende joystick på venstre halvdel
+const zone = document.getElementById('stickZone'), base = document.getElementById('stickBase'), knob = document.getElementById('stickKnob');
+const stick = { id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
+zone.addEventListener('pointerdown', e => {
+  e.preventDefault(); if (stick.id !== null) return;
+  stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.dx = stick.dy = 0;
+  zone.setPointerCapture(e.pointerId);
+  base.style.display = knob.style.display = 'block';
+  base.style.left = knob.style.left = e.clientX + 'px'; base.style.top = knob.style.top = e.clientY + 'px';
+});
+zone.addEventListener('pointermove', e => {
+  if (e.pointerId !== stick.id) return;
+  let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy; const d = Math.hypot(dx, dy), max = 60;
+  if (d > max) { dx *= max / d; dy *= max / d; }
+  stick.dx = dx / max; stick.dy = dy / max;
+  knob.style.left = (stick.ox + dx) + 'px'; knob.style.top = (stick.oy + dy) + 'px';
+});
+function endStick(e) { if (e.pointerId !== stick.id) return; stick.id = null; stick.dx = stick.dy = 0; base.style.display = knob.style.display = 'none'; }
+zone.addEventListener('pointerup', endStick); zone.addEventListener('pointercancel', endStick);
+
+const touchBtn = {};
+function bindBtn(id, name) {
+  const el = document.getElementById(id);
+  const on = e => { e.preventDefault(); touchBtn[name] = true; el.classList.add('on'); };
+  const off = e => { touchBtn[name] = false; el.classList.remove('on'); };
+  el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off);
+  el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);
+}
+bindBtn('btnFly', 'fly'); bindBtn('btnInv', 'inv'); bindBtn('btnBoo', 'boo');
+
+function readInput() {
+  let x = 0;
+  if (keys.ArrowLeft || keys.KeyA) x -= 1;
+  if (keys.ArrowRight || keys.KeyD) x += 1;
+  if (Math.abs(stick.dx) > 0.2) x = stick.dx;
+  input.x = Math.max(-1, Math.min(1, x));
+  input.up = !!(keys.ArrowUp || keys.KeyW || keys.Space || touchBtn.fly || stick.dy < -0.4);
+  input.boo = !!(keys.KeyX || keys.KeyJ || touchBtn.boo);
+  input.inv = !!(keys.KeyC || keys.KeyK || keys.ShiftLeft || touchBtn.inv);
+}
+
+/* ===================== Lyd (enkle pip) ===================== */
+let actx = null;
+function beep(freq, dur = 0.12, type = 'sine', vol = 0.15, slide = 0) {
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
+}
+
+/* ===================== Hjelpere ===================== */
+const overlap = (a, b) => Math.abs(a.x - b.x) * 2 < (a.w + b.w) && Math.abs(a.y - b.y) * 2 < (a.h + b.h);
+function poof(x, y, color, n = 16) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 5;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 40 + Math.random() * 30, color, r: 4 + Math.random() * 6 });
+  }
+}
+function say(text, x, y, color = '#fff') { msgs.push({ text, x, y, life: 70, color }); }
+
+function hurtPlayer(freeze) {
+  if (player.invisible > 0 || player.hurtT > 0 || state !== 'play') return;
+  if (freeze) { player.frozen = 75; beep(1400, 0.3, 'triangle', 0.08, -900); say('Frosset! 🥶', player.x, player.y - 90, '#bfe8ff'); }
+  player.hearts--; player.hurtT = 90; shake = 12; beep(180, 0.3, 'square', 0.12, -100);
+  say('Au!', player.x, player.y - 60, '#ff8080');
+  if (player.hearts <= 0) {
+    state = 'oops'; setTimeout(() => { reset(false); state = 'play'; say('Prøv igjen! 💪', player.x, player.y - 70, '#ffd34d'); }, 1400);
+  }
+}
+
+/* ===================== Oppdatering ===================== */
+function update(k) {
+  readInput();
+  const p = player;
+  if (state === 'play') {
+    // Gå/fly
+    if (p.frozen > 0) { p.frozen -= k; p.vx *= 0.8; p.vy += 0.35 * k; }
+    else {
+      p.vx += (input.x * 6 - p.vx) * 0.25 * k;
+      if (input.x) p.dir = Math.sign(input.x);
+      if (input.up) p.vy -= 0.75 * k; else p.vy += 0.35 * k;
+    }
+    p.vy = Math.max(-7, Math.min(5, p.vy));
+    p.x += p.vx * k; collide(p, 'x');
+    p.onGround = false; p.y += p.vy * k; collide(p, 'y');
+    if (p.y + p.h / 2 > GROUND) { p.y = GROUND - p.h / 2; p.vy = 0; p.onGround = true; }
+    if (p.y - p.h / 2 < 0) { p.y = p.h / 2; p.vy = 0; }
+    p.x = Math.max(30, Math.min(WORLD_W - 30, p.x));
+    // Du kommer ikke forbi en klippe før bossen der er slått
+    const cb = curBoss();
+    if (cb && p.x > cb.cliff.x + cb.cliff.w - 30) { p.x = cb.cliff.x + cb.cliff.w - 30; p.vx = 0; }
+    if (p.onGround && Math.abs(p.vx) > 0.5) p.walk += Math.abs(p.vx) * 0.08 * k;
+
+    // Svev gjennom vegger
+    const inWall = walls.some(w => overlap(p, { x: w.x + w.w / 2, y: w.y + w.h / 2, w: w.w, h: w.h }));
+    if (inWall && !p.inWall) { say('Svisj! 🌀', p.x, p.y - 60, '#c9b6ff'); beep(500, 0.25, 'sine', 0.08, 400); }
+    p.inWall = inWall;
+
+    // Usynlig
+    if (input.inv && p.frozen <= 0 && p.invisible <= 0 && p.invCool <= 0) { p.invisible = 300; beep(900, 0.3, 'triangle', 0.1, -600); say('Usynlig!', p.x, p.y - 60, '#bfe8ff'); }
+    if (p.invisible > 0) { p.invisible -= k; if (p.invisible <= 0) p.invCool = 180; }
+    else if (p.invCool > 0) p.invCool -= k;
+    if (p.hurtT > 0) p.hurtT -= k;
+
+    // BØ!
+    if (p.booCool > 0) p.booCool -= k;
+    if (input.boo && p.frozen <= 0 && p.booCool <= 0) {
+      // Litt hjelp med siktet: BØ! svinger mot bossen hvis den er foran deg
+      let bvx = p.dir * 10, bvy = 0;
+      const tb = curBoss();
+      if (tb && tb.active && tb.invT <= 0 && Math.sign(tb.x - p.x) === p.dir && Math.abs(tb.x - p.x) < 700) {
+        const ang = Math.atan2(tb.y - p.y, Math.abs(tb.x - p.x)), lim = 0.9, an = Math.max(-lim, Math.min(lim, ang));
+        bvx = p.dir * 10 * Math.cos(an); bvy = 10 * Math.sin(an);
+      }
+      boos.push({ x: p.x + p.dir * 30, y: p.y, vx: bvx, vy: bvy, w: 44, h: 44, life: 70, kind: p.power });
+      p.booCool = 22; beep(320, 0.15, 'sawtooth', 0.07, 200);
+    }
+
+    // Sjekkpunkt
+    checkpoints.forEach(c => {
+      if (!c.hit && Math.abs(p.x - c.x) < 60 && Math.abs(p.y - c.y) < 90) {
+        c.hit = true; lastCP = c; p.hearts = Math.max(p.hearts, 5); say('Sjekkpunkt! 🚩', c.x, c.y - 80, '#7dff9b'); beep(660, 0.1); setTimeout(() => beep(990, 0.15), 100);
+      }
+    });
+
+    // Krefter (ild/is) som bossene slipper
+    powerups.forEach(u => {
+      if (u.got) return;
+      u.vy = Math.min(u.vy + 0.2 * k, 4); u.y += u.vy * k;
+      if (u.y > u.cliff.y - 40) { u.y = u.cliff.y - 40; u.vy = 0; }
+      if (Math.hypot(u.x - p.x, u.y - p.y) < 60) {
+        u.got = true; p.power = u.type; p.hearts = 5;
+        say(u.type === 'fire' ? 'Ild-BØ! 🔥' : 'Is-BØ! ❄️', p.x, p.y - 90, u.type === 'fire' ? '#ffb02e' : '#bfe8ff');
+        poof(u.x, u.y, u.type === 'fire' ? '#ffb02e' : '#bfe8ff', 20); beep(523, 0.1); setTimeout(() => beep(784, 0.1), 90); setTimeout(() => beep(1046, 0.2), 180);
+      }
+    });
+
+    // Godteri
+    candies.forEach(c => { if (!c.got && Math.hypot(c.x - p.x, c.y - p.y) < 45) { c.got = true; p.candy++; beep(1200, 0.08, 'square', 0.06); poof(c.x, c.y, '#ffd34d', 6); } });
+  }
+
+  // BØ-skudd
+  boos.forEach(b => {
+    b.x += b.vx * k; b.y += (b.vy || 0) * k; b.life -= k;
+    enemies.forEach(e => { if (e.alive && overlap(b, e)) { e.alive = false; b.life = 0; poof(e.x, e.y, '#8dff9e'); say('Puff!', e.x, e.y - 40); beep(700, 0.2, 'sine', 0.1, -500); } });
+    const bo = curBoss();
+    if (bo && bo.active && bo.invT <= 0 && overlap(b, bo)) {
+      const strong = (b.kind === 'fire' && bo.type === 'ice') || (b.kind === 'ice' && bo.type === 'fire');
+      let dmg = strong ? DMG_STRONG : DMG_NORMAL;
+      if (bo.dizzyT > 0) dmg *= 2;
+      b.life = 0; bo.hp = Math.max(0, bo.hp - dmg); bo.hurtT = 20;
+      poof(b.x, b.y, b.kind === 'ice' ? '#bfe8ff' : '#ff9d5c', strong ? 18 : 10); beep(strong ? 180 : 240, 0.15, 'square', 0.1);
+      say('-' + dmg, bo.x + (Math.random() - .5) * 60, bo.y - 90, strong ? '#ffd34d' : '#fff');
+      if (bo.hp <= 0) bossDefeated(bo);
+    }
+  });
+  boos = boos.filter(b => b.life > 0);
+
+  // Fiender
+  enemies.forEach(e => {
+    if (!e.alive) return;
+    e.t += k;
+    const dx = player.x - e.x, dy = player.y - e.y, d = Math.hypot(dx, dy);
+    if (d < 380 && player.invisible <= 0 && state === 'play') {      // jakter (sakte)
+      e.x += dx / d * 1.4 * k; e.y += dy / d * 1.4 * k; e.dir = Math.sign(dx);
+    } else {                                                           // svever rundt
+      const tx = e.hx + Math.sin(e.t / 80) * 120, ty = e.hy + Math.sin(e.t / 45) * 40;
+      e.dir = Math.sign(tx - e.x) || e.dir;
+      e.x += (tx - e.x) * 0.03 * k; e.y += (ty - e.y) * 0.03 * k;
+    }
+    if (overlap(e, player)) hurtPlayer();
+  });
+
+  updateBoss(k);
+
+  // Ildkuler
+  fireballs.forEach(f => {
+    f.x += f.vx * k; f.y += f.vy * k; f.life -= k;
+    if (overlap(f, player)) { if (player.invisible <= 0) { hurtPlayer(f.kind === 'ice'); f.life = 0; } }
+    if (f.y > surfaceY(f.x)) { f.life = 0; poof(f.x, f.y, f.kind === 'ice' ? '#bfe8ff' : '#ff7a1a', 5); }
+  });
+  fireballs = fireballs.filter(f => f.life > 0);
+
+  particles.forEach(q => { q.x += q.vx * k; q.y += q.vy * k; q.vy += 0.1 * k; q.life -= k; });
+  particles = particles.filter(q => q.life > 0);
+  msgs.forEach(m => { m.y -= 0.8 * k; m.life -= k; });
+  msgs = msgs.filter(m => m.life > 0);
+
+  // Kamera
+  const cb = curBoss();
+  const tx = player.x - viewW * 0.4, ty = cb && cb.active ? Math.min(player.y - VIEW_H * 0.5, cb.cliff.y - VIEW_H + 130) : player.y - VIEW_H * 0.5;
+  cam.x += (tx - cam.x) * 0.1 * k; cam.y += (ty - cam.y) * 0.1 * k;
+  cam.x = Math.max(0, Math.min(WORLD_W - viewW, cam.x));
+  cam.y = Math.max(0, Math.min(WORLD_H - VIEW_H, cam.y));
+  if (shake > 0) shake -= k;
+}
+
+function collide(o, axis) {
+  for (const c of cliffs) {
+    const r = { x: c.x + c.w / 2, y: c.y + c.h / 2, w: c.w, h: c.h };
+    if (!overlap(o, r)) continue;
+    if (axis === 'x') o.x = o.vx > 0 ? c.x - o.w / 2 : c.x + c.w + o.w / 2, o.vx = 0;
+    else if (o.vy > 0) { o.y = c.y - o.h / 2; o.vy = 0; o.onGround = true; }
+    else { o.y = c.y + c.h + o.h / 2; o.vy = 0; }
+  }
+}
+
+function updateBoss(k) {
+  const cur = curBoss();
+  bosses.forEach(b => {        // bosser som venter, svever rolig
+    if (b.dead || b === cur) return;
+    b.t += k; b.y = b.cliff.y - 250 + Math.sin(b.t / 40) * 20;
+  });
+  const b = cur;
+  if (!b) return;
+  const C = b.cliff, lvl = b.idx;
+  if (!b.active) {
+    b.t += k; b.y = C.y - 250 + Math.sin(b.t / 40) * 20;
+    if (player.x > C.x + 120 && player.y < C.y + 50) {
+      b.active = true; shake = 20; beep(110, 0.6, 'sawtooth', 0.12, -40);
+      say(b.type === 'fire' ? 'FLAMMEBOSS! 🔥' : 'ISBOSS! ❄️', player.x + 150, player.y - 120, b.type === 'fire' ? '#ff6b6b' : '#bfe8ff');
+    }
+    return;
+  }
+  b.t += k; if (b.hurtT > 0) b.hurtT -= k;
+  b.dir = player.x < b.x ? -1 : 1;
+  // Sliten: står stille og synker litt. Da tar den dobbel skade og er ufarlig.
+  if (b.dizzyT > 0) {
+    b.dizzyT -= k; b.y += 0.3 * k; b.y = Math.min(b.y, C.y - 100);
+    if (b.dizzyT <= 0) { b.throwT = 60; say('Grr!', b.x, b.y - 100, '#ff9d5c'); }
+    return;
+  }
+  // Fly rundt over klippen
+  if (b.t % 150 < k || !b.tx) {
+    b.tx = C.x + 200 + Math.random() * (C.w - 350);
+    b.ty = Math.max(170, C.y - 200 - Math.random() * 320);
+  }
+  b.x += (b.tx - b.x) * 0.02 * k; b.y += (b.ty - b.y) * 0.02 * k;
+  // Bli usynlig (fra boss 2 og utover)
+  if (b.invT > 0) { b.invT -= k; if (b.invT <= 0) say('Ha ha!', b.x, b.y - 100, '#ff9d5c'); }
+  else if (lvl > 0 && (b.nextInv -= k) <= 0) { b.invT = 140; b.nextInv = 480 + Math.random() * 240; beep(400, 0.5, 'triangle', 0.08, -350); }
+  // Kaste ild- eller iskuler
+  if (b.invT <= 0 && (b.throwT -= k) <= 0 && state === 'play') {
+    const frac = b.hp / b.maxHp;
+    let n = frac > 0.6 ? 1 : (frac > 0.3 ? 2 : 3);
+    if (lvl < 2) n = Math.min(n, 2);
+    const speed = 3.2 + lvl * 0.15;
+    for (let i = 0; i < n; i++) {
+      const a = Math.atan2(player.y - b.y, player.x - b.x) + (i - (n - 1) / 2) * 0.35;
+      fireballs.push({ x: b.x, y: b.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, w: 34, h: 34, life: 400, kind: b.type });
+    }
+    b.throwT = Math.max(80, 140 - lvl * 7); b.throws++;
+    beep(b.type === 'fire' ? 150 : 900, 0.25, b.type === 'fire' ? 'sawtooth' : 'triangle', 0.09, 150);
+    if (b.throws % 3 === 0) { b.dizzyT = 200; say('Sliten! Skyt nå! 💫', b.x, b.y - 110, '#ffd34d'); }
+  }
+  if (b.invT <= 0 && overlap(b, player)) hurtPlayer();
+}
+
+function bossDefeated(b) {
+  b.dead = true; shake = 25; fireballs = [];
+  const col = b.type === 'fire' ? ['#ff6b6b', '#ffd34d', '#fff'] : ['#bfe8ff', '#7fd3ff', '#fff'];
+  for (let i = 0; i < 6; i++) setTimeout(() => { poof(b.x + (Math.random() - .5) * 120, b.y + (Math.random() - .5) * 120, col[i % 3], 25); beep(300 + i * 120, 0.2); }, i * 150);
+  if (b.idx === NUM_BOSSES - 1) { state = 'win'; setTimeout(() => showOverlay('win'), 1800); return; }
+  say(b.type === 'fire' ? 'Du slo flammebossen! 🎉' : 'Du slo isbossen! 🎉', b.x, b.y - 120, '#ffd34d');
+  // Bossen slipper kraften sin: ild fra flammebossen (sterk mot isbossen), is fra isbossen (sterk mot flammebossen)
+  powerups.push({ x: b.x, y: b.y, vy: 0, type: b.type, cliff: b.cliff, got: false });
+}
+
+/* ===================== Tegning ===================== */
+function drawGhost(x, y, w, h, color, eyes, dir, t, feet) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir < 0 ? -1 : 1, 1);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(0, -h / 2 + w / 2, w / 2, Math.PI, 0);
+  ctx.lineTo(w / 2, h / 2 - 8);
+  const waves = 4;
+  for (let i = 0; i < waves; i++) {
+    const x1 = w / 2 - (i + 0.5) * w / waves, x2 = w / 2 - (i + 1) * w / waves;
+    ctx.quadraticCurveTo(x1, h / 2 + 6 + Math.sin(t / 6 + i) * 4, x2, h / 2 - 8);
+  }
+  ctx.closePath(); ctx.fill();
+  // øyne
+  const ey = -h / 2 + w / 2 - 2;
+  if (eyes === 'angry') {
+    ctx.fillStyle = '#200'; ctx.beginPath(); ctx.ellipse(w * .08, ey, w * .1, w * .12, 0, 0, 7); ctx.ellipse(w * .32, ey, w * .1, w * .12, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#200'; ctx.lineWidth = w * .05; ctx.beginPath();
+    ctx.moveTo(-w * .05, ey - w * .2); ctx.lineTo(w * .18, ey - w * .1); ctx.moveTo(w * .45, ey - w * .2); ctx.lineTo(w * .22, ey - w * .1); ctx.stroke();
+    ctx.beginPath(); ctx.arc(w * .2, ey + w * .3, w * .1, Math.PI, 0); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#1b1440'; ctx.beginPath(); ctx.ellipse(w * .05, ey, w * .09, w * .13, 0, 0, 7); ctx.ellipse(w * .3, ey, w * .09, w * .13, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(w * .08, ey - w * .05, w * .03, 0, 7); ctx.arc(w * .33, ey - w * .05, w * .03, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ff9fb8'; ctx.beginPath(); ctx.arc(w * .2, ey + w * .2, w * .07, 0, Math.PI); ctx.fill();
+  }
+  if (feet) { // små føtter når den går
+    ctx.fillStyle = color; const s = Math.sin(feet) * 6;
+    ctx.beginPath(); ctx.ellipse(-w * .18 + s, h / 2 + 4, 9, 6, 0, 0, 7); ctx.ellipse(w * .18 - s, h / 2 + 4, 9, 6, 0, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Bakgrunnen flyttes saktere enn verden (parallakse). Annenhver kopi speilvendes så skjøtene ikke synes.
+function drawSky() {
+  const im = IMG.sky;
+  if (!im || !im.complete || !im.naturalWidth) return false;
+  const h = VIEW_H * 1.12, w = im.naturalWidth * h / im.naturalHeight;
+  const px = cam.x * 0.15, y = -(cam.y / (WORLD_H - VIEW_H)) * (h - VIEW_H);
+  const first = Math.floor(px / w);
+  for (let i = first; (i - first) * w - (px - first * w) < viewW; i++) {
+    const x = i * w - px;
+    ctx.save();
+    if (i % 2) { ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, w + 1, h); }
+    else ctx.drawImage(im, x, y, w + 1, h);
+    ctx.restore();
+  }
+  return true;
+}
+
+function drawGrass(x, y, w) {
+  const g = pattern('grass', 110, 0, y - 22, 'repeat-x');
+  if (g) { ctx.fillStyle = g; ctx.fillRect(x, y - 22, w, 56); }
+  else { ctx.fillStyle = '#3f8a52'; ctx.fillRect(x, y - 4, w, 16); }
+}
+
+let time = 0;
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // himmel
+  const g = ctx.createLinearGradient(0, 0, 0, cv.height);
+  g.addColorStop(0, '#0d0b24'); g.addColorStop(1, '#3a2470');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+  const sx = shake > 0 ? (Math.random() - .5) * shake : 0, sy = shake > 0 ? (Math.random() - .5) * shake : 0;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+
+  if (!drawSky()) {
+  // måne og stjerner (parallakse)
+  ctx.fillStyle = '#fff6c9'; ctx.beginPath(); ctx.arc(viewW - 140, 110, 55, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffffffaa';
+  for (let i = 0; i < 70; i++) { const x = ((i * 397) - cam.x * 0.1) % (viewW + 40); ctx.fillRect((x + viewW + 40) % (viewW + 40), (i * 131) % 600, 2, 2); }
+  // fjerne fjell
+  ctx.fillStyle = '#241a52';
+  ctx.beginPath(); ctx.moveTo(0, VIEW_H);
+  for (let x = 0; x <= viewW + 60; x += 60) ctx.lineTo(x, VIEW_H - 140 - Math.abs(Math.sin((x + cam.x * 0.3) / 240)) * 200 + (cam.y - (WORLD_H - VIEW_H)) * 0.3);
+  ctx.lineTo(viewW, VIEW_H); ctx.fill();
+  }
+
+  ctx.translate(-cam.x + sx, -cam.y + sy);
+
+  // bakke
+  ctx.fillStyle = pattern('earth', 220) || '#2b5b3a'; ctx.fillRect(0, GROUND, WORLD_W, WORLD_H - GROUND);
+  drawGrass(0, GROUND, WORLD_W);
+
+  // klipper
+  cliffs.forEach((c, i) => {
+    const rock = pattern('rock', 240, c.x, c.y);
+    if (rock) {
+      ctx.fillStyle = rock; ctx.fillRect(c.x, c.y, c.w, c.h);
+      if (i === cliffs.length - 1) { ctx.fillStyle = 'rgba(40,10,60,.25)'; ctx.fillRect(c.x, c.y, c.w, c.h); }
+      ctx.strokeStyle = '#1b1030'; ctx.lineWidth = 4; ctx.strokeRect(c.x, c.y, c.w, c.h);
+    } else {
+      ctx.fillStyle = i === cliffs.length - 1 ? '#4a3a6b' : '#5a4a7a';
+      ctx.fillRect(c.x, c.y, c.w, c.h);
+      ctx.fillStyle = '#00000022';
+      for (let y = c.y + 40; y < c.y + c.h; y += 70) ctx.fillRect(c.x + ((y * 7) % 60), y, c.w * 0.4, 8);
+    }
+    drawGrass(c.x - 6, c.y, c.w + 12);
+  });
+  // vegger (gjennomsiktige murstein)
+  walls.forEach(w => {
+    const brick = pattern('brick', 140, w.x, w.y);
+    if (brick) { ctx.globalAlpha = 0.85; ctx.fillStyle = brick; ctx.fillRect(w.x, w.y, w.w, w.h); ctx.globalAlpha = 1; return; }
+    ctx.fillStyle = 'rgba(160,110,90,.75)'; ctx.fillRect(w.x, w.y, w.w, w.h);
+    ctx.strokeStyle = 'rgba(80,40,30,.6)'; ctx.lineWidth = 2;
+    for (let y = w.y; y < w.y + w.h; y += 24) {
+      ctx.beginPath(); ctx.moveTo(w.x, y); ctx.lineTo(w.x + w.w, y); ctx.stroke();
+      const off = (y / 24) % 2 ? w.w / 2 : 0; ctx.beginPath(); ctx.moveTo(w.x + off, y); ctx.lineTo(w.x + off, y + 24); ctx.stroke();
+    }
+  });
+  // sjekkpunkt
+  checkpoints.forEach(c => {
+    if (drawSprite(c.hit ? 'flagOn' : 'flag', c.x + 15, c.y - 5, 70, 90)) return;
+    ctx.fillStyle = '#ddd'; ctx.fillRect(c.x - 3, c.y - 40, 6, 80);
+    ctx.fillStyle = c.hit ? '#4ade80' : '#888'; ctx.beginPath(); ctx.moveTo(c.x + 3, c.y - 40); ctx.lineTo(c.x + 45, c.y - 28); ctx.lineTo(c.x + 3, c.y - 16); ctx.fill();
+  });
+  // godteri
+  ctx.font = '34px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  candies.forEach(c => { if (!c.got && !drawSprite('candy', c.x, c.y + Math.sin(time / 20 + c.x) * 5, 46, 46)) ctx.fillText('🍬', c.x, c.y + Math.sin(time / 20 + c.x) * 5); });
+
+  // fiender
+  enemies.forEach(e => {
+    if (!e.alive) return;
+    ctx.globalAlpha = 0.9;
+    if (!drawSprite('enemy', e.x, e.y, e.w * 1.35, e.h * 1.35, e.dir < 0)) drawGhost(e.x, e.y, e.w, e.h, '#7be38a', 'angry', e.dir, time + e.t, 0);
+    ctx.globalAlpha = 1;
+  });
+
+  // bosser
+  bosses.forEach(b => {
+    if (b.dead || b.x < cam.x - 300 || b.x > cam.x + viewW + 300) return;
+    ctx.globalAlpha = b.invT > 0 ? 0.12 + Math.sin(time / 4) * 0.05 : 1;
+    if (b.hurtT > 0 && Math.floor(time / 3) % 2) ctx.globalAlpha *= 0.4;
+    const key = b.type === 'fire' ? 'boss' : 'iceBoss';
+    const tilt = b.dizzyT > 0 ? Math.sin(time / 6) * 0.15 : 0;
+    if (!drawSprite(key, b.x, b.y, b.w * 1.4, b.h * 1.4, b.dir < 0, tilt)) {
+      drawGhost(b.x, b.y, b.w, b.h, b.type === 'fire' ? '#e8455a' : '#8fd3ff', 'angry', b.dir, time, 0);
+      ctx.font = '60px serif'; ctx.fillText('👑', b.x, b.y - b.h / 2 - 20);
+    }
+    ctx.globalAlpha = 1;
+    if (b.dizzyT > 0 && !drawSprite('dizzy', b.x, b.y - b.h * 0.75, 150, 80, Math.floor(time / 15) % 2 === 1)) {
+      ctx.font = '40px serif'; ctx.fillText('💫', b.x, b.y - b.h * 0.75);
+    }
+  });
+  // sperre ved enden av klippen til bossen er slått
+  const gb = curBoss();
+  if (gb) {
+    const gx = gb.cliff.x + gb.cliff.w;
+    ctx.fillStyle = `rgba(190,160,255,${0.25 + Math.sin(time / 10) * 0.1})`;
+    ctx.fillRect(gx - 8, 0, 16, gb.cliff.y);
+  }
+  // krefter
+  powerups.forEach(u => {
+    if (u.got) return;
+    const yy = u.y + Math.sin(time / 12) * 6;
+    if (!drawSprite(u.type === 'fire' ? 'powerFire' : 'powerIce', u.x, yy, 70, 70)) { ctx.font = '50px serif'; ctx.fillText(u.type === 'fire' ? '🔥' : '❄️', u.x, yy); }
+  });
+
+  // ildkuler
+  fireballs.forEach(f => {
+    if (drawSprite(f.kind === 'ice' ? 'iceball' : 'fireball', f.x, f.y, 60, 60, false, Math.atan2(f.vy, f.vx))) return;
+    ctx.fillStyle = f.kind === 'ice' ? '#bfe8ff' : '#ffb02e'; ctx.beginPath(); ctx.arc(f.x, f.y, 19, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ff4d1a'; ctx.beginPath(); ctx.arc(f.x, f.y, 12 + Math.sin(time / 3) * 3, 0, 7); ctx.fill();
+  });
+  // BØ!
+  boos.forEach(b => {
+    if (b.kind === 'fire' && drawSprite('booFire', b.x, b.y, 70, 70, b.vx < 0)) return;
+    if (b.kind === 'ice' && drawSprite('booIce', b.x, b.y, 70, 70, b.vx < 0)) return;
+    if (drawSprite('boo', b.x, b.y, 56, 56, b.vx < 0, time / 5)) return;
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(b.x, b.y, 22, 0, 7); ctx.fill();
+    ctx.fillStyle = '#6b3fd1'; ctx.font = 'bold 18px sans-serif'; ctx.fillText('BØ!', b.x, b.y + 1);
+  });
+
+  // spiller
+  const p = player;
+  if (state !== 'oops' || Math.floor(time / 4) % 2) {
+    let a = 1;
+    if (p.invisible > 0) a = 0.28; else if (p.inWall) a = 0.6;
+    if (p.hurtT > 0 && Math.floor(time / 5) % 2) a *= 0.4;
+    ctx.globalAlpha = a;
+    const bob = p.onGround ? 0 : Math.sin(time / 12) * 4;
+    if (p.frozen > 0 && drawSprite('frozen', p.x, p.y - 4, p.w * 1.7, p.h * 1.7)) {}
+    else if (!drawSprite('player', p.x, p.y + bob - 4, p.w * 1.4, p.h * 1.4, p.dir < 0, p.onGround && Math.abs(p.vx) > 0.5 ? Math.sin(p.walk) * 0.15 : 0))
+      drawGhost(p.x, p.y + bob, p.w, p.h, '#f4f2ff', 'happy', p.dir, time, p.onGround && Math.abs(p.vx) > 0.5 ? p.walk : (p.onGround ? 0.001 : 0));
+    ctx.globalAlpha = 1;
+    if (p.invisible > 0) { ctx.fillStyle = '#bfe8ff'; for (let i = 0; i < 3; i++) { const a2 = time / 10 + i * 2.1; ctx.fillRect(p.x + Math.cos(a2) * 40, p.y + Math.sin(a2) * 40, 4, 4); } }
+  }
+
+  // partikler og tekster
+  particles.forEach(q => { ctx.globalAlpha = Math.min(1, q.life / 30); ctx.fillStyle = q.color; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill(); });
+  ctx.globalAlpha = 1;
+  ctx.font = 'bold 30px "Trebuchet MS", sans-serif';
+  msgs.forEach(m => { ctx.globalAlpha = Math.min(1, m.life / 20); ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.strokeText(m.text, m.x, m.y); ctx.fillStyle = m.color; ctx.fillText(m.text, m.x, m.y); });
+  ctx.globalAlpha = 1;
+
+  drawHUD();
+}
+
+function drawHUD() {
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '34px serif';
+  if (IMG.heart && IMG.heart.naturalWidth) {
+    for (let i = 0; i < 5; i++) { ctx.globalAlpha = i < player.hearts ? 1 : 0.25; drawSprite('heart', 38 + i * 44, 40, 40, 40); }
+    ctx.globalAlpha = 1;
+  } else { let s = ''; for (let i = 0; i < 5; i++) s += i < player.hearts ? '❤️' : '🖤'; ctx.fillText(s, 20, 40); }
+  ctx.fillText('🍬', 20, 88); ctx.font = 'bold 30px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(player.candy, 62, 90);
+  // usynlig-måler
+  const ready = player.invisible <= 0 && player.invCool <= 0;
+  const frac = player.invisible > 0 ? player.invisible / 300 : (ready ? 1 : 1 - player.invCool / 180);
+  ctx.font = '30px serif'; ctx.fillText('✨', 20, 134);
+  ctx.fillStyle = '#ffffff33'; ctx.fillRect(62, 122, 160, 22);
+  ctx.fillStyle = player.invisible > 0 ? '#bfe8ff' : (ready ? '#7dff9b' : '#888'); ctx.fillRect(62, 122, 160 * frac, 22);
+  // hvilken BØ! du har
+  if (player.power !== 'normal') {
+    drawSprite(player.power === 'fire' ? 'powerFire' : 'powerIce', 38, 180, 40, 40);
+    ctx.textAlign = 'left'; ctx.font = 'bold 20px sans-serif'; ctx.fillStyle = '#fff';
+    ctx.fillText(player.power === 'fire' ? 'Ild-BØ!' : 'Is-BØ!', 64, 181);
+  }
+  // bossens liv
+  const bo = curBoss();
+  if (bo && bo.active) {
+    const w = Math.min(500, viewW - 340), x = (viewW - w) / 2;
+    ctx.fillStyle = '#000a'; ctx.fillRect(x - 4, 20, w + 8, 34);
+    ctx.fillStyle = bo.type === 'fire' ? '#e8455a' : '#5ab8f0'; ctx.fillRect(x, 24, w * bo.hp / bo.maxHp, 26);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = 'bold 20px sans-serif';
+    ctx.fillText((bo.type === 'fire' ? '🔥 FLAMMEBOSS ' : '❄️ ISBOSS ') + bo.hp + ' / ' + bo.maxHp, viewW / 2, 37);
+    ctx.font = 'bold 16px sans-serif'; ctx.fillText('Boss ' + (bo.idx + 1) + ' av ' + NUM_BOSSES, viewW / 2, 68);
+  } else if (bo) {
+    ctx.textAlign = 'right'; ctx.font = 'bold 22px sans-serif'; ctx.fillStyle = '#ffd34d';
+    ctx.fillText('Boss ' + (bo.idx + 1) + ' av ' + NUM_BOSSES + ' er den veien ➜', viewW - 24, 40);
+  }
+}
+
+/* ===================== Skjermer ===================== */
+const overlay = document.getElementById('overlay');
+function showOverlay(kind) {
+  overlay.classList.remove('hidden');
+  if (kind === 'win') {
+    const cup = SPRITES.trophy ? `<img src="${SPRITES.trophy}" alt="Pokal" style="height:min(30vh,200px)">` : '<div class="big">🏆</div>';
+    overlay.innerHTML = `${cup}<h1>DU VANT!</h1>
+      <p>Du slo alle ${NUM_BOSSES} bossene på klippene!</p><p>Du fant ${player.candy} 🍬</p>
+      <button id="startBtn">SPILL IGJEN ▶</button>`;
+  }
+  document.getElementById('startBtn').onclick = start;
+}
+function start() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
+  player = null; reset(true); state = 'play'; overlay.classList.add('hidden');
+}
+document.getElementById('startBtn').onclick = start;
+
+/* ===================== Løkke ===================== */
+state = 'title'; reset(true);
+let last = performance.now();
+function loop(now) {
+  const k = Math.min((now - last) / 16.67, 2.5); last = now; time += k;
+  if (state !== 'title') update(k);
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

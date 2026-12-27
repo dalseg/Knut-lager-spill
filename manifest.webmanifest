@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Knuts spill",
+  "short_name": "Knuts spill",
+  "description": "Spillene Knut finner på",
+  "lang": "no",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#8fd3f4",
+  "theme_color": "#8fd3f4",
+  "icons": [
+    { "src": "felles/ikoner/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "felles/ikoner/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "felles/ikoner/ikon-maske-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Flygeren Knut", "url": "flyspill/", "icons": [{ "src": "felles/ikoner/ikon-192.png", "sizes": "192x192" }] },
+    { "name": "Kokken Knut", "url": "matlagingsspill/", "icons": [{ "src": "felles/ikoner/ikon-192.png", "sizes": "192x192" }] }
+  ]
+}

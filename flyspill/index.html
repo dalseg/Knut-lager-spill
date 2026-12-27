@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#8fd3f4">
+<title>Flygeren Knut</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../felles/ikoner/ikon-192.png">
+<link rel="apple-touch-icon" href="../felles/ikoner/ikon-180.png">
+<script src="../felles/app.js" data-tilbake="egen"></script>
+<meta name="description" content="Et halvpikselert 3D-flyspill for barn der man ser flyet bakfra og flyr over ekte Oslo, bygget på kartdata for St. Hanshaugen, Bislett og Akerselva. Man bygger et lite fly, hjelper folk med oppdrag, tjener mynter, kjøper motor, triksrøyk, helikopter og gullfly, og beskytter byen mot jordskjelv. Har lett, vanskelig og kosemodus. Spilles med Xbox-kontroll, tastatur eller berøring.">
+<link rel="stylesheet" href="../felles/skrift.css">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div id="spill"></div>
+<div id="cockpit" hidden></div>
+<canvas id="kart" width="220" height="220" hidden></canvas>
+<div id="hud" hidden>
+  <div id="venstre">
+    <div class="hb" id="mynter"></div><div class="hb" id="stjerner"></div><div class="hb" id="baerer" hidden></div><div class="hb" id="bensin" hidden></div>
+  </div>
+  <div id="hoyre">
+    <button class="hb" id="kFly" title="Bytt fly (Q / LB)"></button><button class="hb" id="kSyn" title="Bytt utsikt (C / B)">Se ut</button><button class="hb" id="kFull" title="Fullskjerm" aria-label="Fullskjerm"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button class="hb" id="kMeny" title="Verksted (M / Start)">Verksted</button>
+  </div>
+</div>
+<div id="oppdrag" hidden><img id="oBilde" alt=""><div><div id="oTekst"></div><div id="oTid"></div></div></div>
+<div id="pil" hidden><svg viewBox="-50 -50 100 100"><path d="M0-42 34 8H14V40H-14V8H-34Z" fill="#ffd21f" stroke="#3a2417" stroke-width="7" stroke-linejoin="round"/></svg><b id="avstand"></b></div>
+<div id="prompt" hidden></div>
+<div id="meldning"></div>
+<div id="flyt"></div>
+<div id="touch" hidden>
+  <div id="stikke"><i></i></div>
+  <div class="tk" id="tA">A</div><div class="tk" id="tX">X</div><div class="tk" id="tY">Y</div>
+</div>
+<div class="skjerm" id="start"><button id="sFull">Fullskjerm</button><div class="kort" id="startKort"></div></div>
+<div class="skjerm" id="meny" hidden><div class="kort" id="menyKort"></div></div>
+<div class="skjerm" id="bygg" hidden><div class="kort" id="byggKort"></div></div>
+<div class="skjerm" id="tilbake" hidden><div class="kort midt"><h2>Pause</h2><button id="kVidere">Fly videre</button><p>Sveip en gang til for å se alle spillene.</p></div></div>
+<div class="skjerm" id="finale" hidden><div class="kort" id="finaleKort"></div></div>
+<script src="bilder.js"></script>
+<script src="kartdata.js"></script>
+<script src="modeller.js"></script>
+<script type="module" src="spill.js"></script>
+</body>
+</html>
