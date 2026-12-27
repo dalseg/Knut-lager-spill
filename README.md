@@ -17,7 +17,7 @@ Spill som Knut finner på, laget sammen med pappa og Claude. Alle kjører rett i
 ## Som app på Android
 
 Åpne siden i Chrome eller Brave, trykk på de tre prikkene og velg «Installer app» eller «Legg til på startskjermen». Da får spillene eget ikon og går i fullskjerm.
-Et sveip fra kanten setter spillet på pause. Fremgang lagres på enheten.
+Et sveip fra kanten stopper ikke spillet. Da vises en gul husknapp noen sekunder, og den fører til alle spillene. Fremgang lagres på enheten.
 
 ## Slik henger det sammen
 

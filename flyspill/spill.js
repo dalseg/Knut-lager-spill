@@ -213,17 +213,12 @@ function byttFly(id){ if(!id){ if(loft) return; const l=['rod','heli','blaa','gu
 function byttSyn(){ utsikt=utsikt==='cockpit'?'ute':'cockpit'; hud(); }
 $('kFly').onclick=()=>{ if(fase==='fly'&&!pause) byttFly(); }; $('kSyn').onclick=()=>byttSyn(); $('kMeny').onclick=apneMeny;
 // ---------- Fullskjerm, tilbakesveip og å fortsette der man var ----------
-const doc=document, beror=()=>window.matchMedia?.('(pointer:coarse)').matches, fullPaa=()=>!!(doc.fullscreenElement||doc.webkitFullscreenElement), nekt='Fullskjerm er sperret her. Åpne lenken i Chrome.';
+const doc=document, beror=()=>window.matchMedia?.('(pointer:coarse)').matches, fullPaa=()=>!!(doc.fullscreenElement||doc.webkitFullscreenElement)||matchMedia('(display-mode: fullscreen)').matches, nekt='Fullskjerm er sperret her. Åpne lenken i Chrome.';
 async function full(si_fra){ const e=doc.documentElement, f=e.requestFullscreen||e.webkitRequestFullscreen; try{ if(!f) throw 0; if(!fullPaa()) await f.call(e,{navigationUI:'hide'}); }catch(x){ if(si_fra) meld(nekt,4); } visFull(); }
-let varFull=false; function visFull(){ const p=fullPaa(); $('kFull').hidden=$('sFull').hidden=p; if(varFull&&!p&&!doc.hidden) stans(); varFull=p; }
-function stans(){ if(pause||fase==='start'||!beror()) return; huskSted(); pause=true; TS?.cancel(); $('tilbake').hidden=false; } // ut av fullskjerm betyr nesten alltid et sveip fra kanten
+function visFull(){ const p=fullPaa(); $('kFull').hidden=$('sFull').hidden=p; }
 for(const h of ['fullscreenchange','webkitfullscreenchange']) doc.addEventListener(h,visFull);
-$('kFull').onclick=()=>full(true); $('sFull').onclick=async()=>{ await full(); if(!fullPaa()) $('sFull').textContent=nekt; }; doc.addEventListener('contextmenu',e=>e.preventDefault());
-let vakt=false; // et ekstra steg i historikken fanger opp tilbakesveipet
-addEventListener('pointerup',()=>{ if(!vakt&&fase!=='start'&&$('tilbake').hidden) try{ history.pushState({flyger:1},''); vakt=true; }catch(e){} });
-addEventListener('popstate',()=>{ if(!vakt) return; vakt=false; huskSted(); if(!$('meny').hidden){ lukkMeny(); return; } if(!pause){ huskSted(); pause=true; TS?.cancel(); $('tilbake').hidden=false; } });
-function flyVidere(){ $('tilbake').hidden=true; pause=false; if(beror()) full(); }
-$('kVidere').onclick=flyVidere;
+$('kFull').onclick=()=>full(true); $('sFull').onclick=async()=>{ await full(); if(!fullPaa()) $('sFull').textContent=nekt; }; visFull(); doc.addEventListener('contextmenu',e=>e.preventDefault());
+// Fullskjerm fra trykk, tilbakesveip og husknappen ligger i ../felles/app.js
 const STED_ID='flygeren-sist';
 function huskSted(){ if(!S||fase!=='fly') return; try{ localStorage.setItem(STED_ID,JSON.stringify({t:Date.now(),modus,fly:P.fly,x:P.pos.x,y:P.pos.y,z:P.pos.z,yaw:P.yaw,utsikt,oppdrag:O?.type})); }catch(e){} }
 function hentSted(){ try{ const q=JSON.parse(localStorage.getItem(STED_ID)); return q&&Date.now()-q.t<12*3600e3&&['lett','vansk','kose'].includes(q.modus)&&[q.x,q.y,q.z,q.yaw].every(Number.isFinite)?q:null; }catch(e){ return null; } }
@@ -310,7 +305,7 @@ function verdenSteg(dt){ tid+=dt; for(const k of klokke.slice()) if((k.t-=dt)<=0
   for(const o of fallende.slice()){ o.faller.v+=40*dt; const y=Math.max(0,o.y-o.faller.v*dt); flyttTil(o,o.x,y,o.z); if(y<=0){ fallende.splice(fallende.indexOf(o),1); landet(o); } }
   for(const k in folk){ const f=folk[k],n=avst(f,P.pos)<70; f.m.position.y=f.g+(n?Math.abs(Math.sin(tid*6+f.x))*1.4:0); }
   if(meldT>0&&(meldT-=dt)<=0) { $('meldning').classList.remove('vis'); document.body.classList.remove('melder'); } }
-function menySteg(){ if(!$('tilbake').hidden){ if(trykt.A) flyVidere(); return; } if(!$('bygg').hidden){ if(trykt.A&&document.activeElement?.id!=='skru') skru(); else if(trykt.A&&!tast.Space&&!tast.Enter) skru(); return; } if(!$('finale').hidden){ if(trykt.A) $('videre')?.click(); return; }
+function menySteg(){ if(!$('bygg').hidden){ if(trykt.A&&document.activeElement?.id!=='skru') skru(); else if(trykt.A&&!tast.Space&&!tast.Enter) skru(); return; } if(!$('finale').hidden){ if(trykt.A) $('videre')?.click(); return; }
   if(!$('start').hidden){ const l=['lett','vansk','kose']; if(trykt.v) mv=mv<0?2:(mv+2)%3; if(trykt.h) mv=(mv+1)%3; if(trykt.v||trykt.h) document.querySelectorAll('.modus').forEach((e,i)=>e.classList.toggle('valgt',i===mv)); if(trykt.A){ if(mv<0) $('fortsett').click(); else start(l[mv]); } return; }
   if(!$('meny').hidden){ if(trykt.opp||trykt.ned){ valg=klem(valg+(trykt.ned?1:-1),0,rader.length-1); merk(); $('menyKort').querySelectorAll('.vare')[valg].scrollIntoView({block:'nearest'}); } if(trykt.A){ rader[valg](); trykt.A=0; } else if(trykt.B||trykt.meny) lukkMeny(); } }
 function stegAlt(dt){ les(); if(pause){ menySteg(); return; } if(trykt.meny&&fase==='fly'){ apneMeny(); return; } verdenSteg(dt); if(fase==='gaa') gaaSteg(dt); else if(fase==='fly'||fase==='lett') flySteg(dt); if(!pause) visning(dt); }
