@@ -1,6 +1,6 @@
 // Monsterfoten: styring, fiender, krefter, tegning og skjermbilder.
 // steg(dt) er selve spillet og tegner ingenting, så det kan prøvespilles fort av en robot (se window.monster).
-import {THREE,Monster,KREFTER,SUPER,DELER,SISTE,FIENDER,PYNT,BLOMST,GUTT,FARGE,STREK,flash,form} from './figurer.js';
+import {THREE,Monster,KREFTER,SUPER,DELER,SISTE,FIENDER,KULE,PYNT,BLOMST,GUTT,FARGE,STREK,flash,form} from './figurer.js';
 import * as lyd from './lyd.js';
 
 const $=id=>document.getElementById(id), rnd=(a=1,b=0)=>b+Math.random()*(a-b), clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), TAU=Math.PI*2;
@@ -9,6 +9,15 @@ const NOKKEL='monsterfoten-v1'; let lagret={}; try{ lagret=JSON.parse(localStora
 const lagre=()=>{ try{ localStorage.setItem(NOKKEL,JSON.stringify(lagret)); }catch(e){} };
 
 // ---------- Tegning ----------
+// Fiendene er mennesker fra tre tider. skudd = [avstand, sekunder mellom, fart på kula, størrelse]
+const VERDI={bonde:{hp:7,fart:1.7,r:.4,xp:1,s:1},kone:{hp:5,fart:2.8,r:.36,xp:1,s:.95},
+  musket:{hp:13,fart:1.8,r:.4,xp:2,s:1,skudd:[4.3,4.5,4.2,.17]},rytter:{hp:34,fart:3,r:.6,xp:4,s:1,tung:.5},
+  soldat:{hp:16,fart:2.1,r:.4,xp:2,s:1,skudd:[4.6,3.8,5.8,.13]},skjold:{hp:52,fart:1.5,r:.55,xp:4,s:1.15,tung:.4},
+  traktor:{hp:240,fart:1.8,r:.95,xp:22,s:1.5,sjef:1},kanon:{hp:240,fart:1.1,r:.9,xp:22,s:1.5,sjef:1,skudd:[5.5,3.4,4,.42]},tanks:{hp:300,fart:1.4,r:1,xp:22,s:1.6,sjef:1,skudd:[5.5,2.8,5.2,.36]}};
+const STOV={bonde:'#f0c75a',kone:'#c9a0ff',musket:'#6f93ff',rytter:'#e9c8a0',soldat:'#a5c46a',skjold:'#9fd8ff',traktor:'#ff9a5c',kanon:'#8f9bb3',tanks:'#a5c46a'};
+// Tidene glir over i hverandre: [starter, vanlig, rask eller skytter, tung, sjef]
+const TIDER=[[0,'bonde','kone',null,'traktor'],[110,'bonde','musket','rytter','kanon'],[215,'soldat','musket','skjold','tanks']];
+const naaTid=()=>S.kjempe>0?TIDER[Math.random()*3|0]:TIDER[S.t<110?0:S.t<215?1:Math.random()<.18?1:2];
 const lerret=$('lerret'), rend=new THREE.WebGLRenderer({canvas:lerret,antialias:true}); rend.outputColorSpace=THREE.LinearSRGBColorSpace; rend.setClearColor('#2c7a6c');
 let punkt=Math.min(devicePixelRatio||1,2); rend.setPixelRatio(punkt);
 const scene=new THREE.Scene(), kam=new THREE.PerspectiveCamera(36,1,1,160), RET=new THREE.Vector3(0,.84,.56).normalize();
@@ -19,7 +28,7 @@ function mange(geo,n,strek=true,blink=true){
   if(strek){ const b=new THREE.InstancedMesh(geo,STREK,n); b.instanceMatrix=a.instanceMatrix; b.frustumCulled=false; scene.add(b); a.strek=b; } return a;
 }
 const settAntall=(m,n)=>{ m.count=n; if(m.strek) m.strek.count=n; m.visible=n>0; if(m.strek) m.strek.visible=n>0; m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; };
-const fiendeM={}; for(const t of TYPER) fiendeM[t]=mange(FIENDER[t],t==='stor'?24:MAKS);
+const fiendeM={}; for(const t of TYPER) fiendeM[t]=mange(FIENDER[t],VERDI[t].sjef?24:MAKS);
 // Bakken
 const bakke=new THREE.Mesh(new THREE.PlaneGeometry(240,240).rotateX(-Math.PI/2),new THREE.ShaderMaterial({vertexShader:'varying vec2 p; void main(){ vec4 w=modelMatrix*vec4(position,1.); p=w.xz; gl_Position=projectionMatrix*viewMatrix*w; }',
   fragmentShader:`varying vec2 p; float h(vec2 a){ return fract(sin(dot(a,vec2(12.7,78.2)))*4375.5); } float n(vec2 a){ vec2 i=floor(a),f=fract(a); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -31,6 +40,7 @@ const skygge=flat('#0c2b3a',.34,MAKS+4,new THREE.CircleGeometry(1,18).rotateX(-M
 const xpM=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.17),new THREE.MeshBasicMaterial({color:'#e29bff'}),400); xpM.frustumCulled=false; scene.add(xpM);
 const PMAKS=700, partM=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshBasicMaterial(),PMAKS); partM.frustumCulled=false; partM.setColorAt(0,FA); scene.add(partM);
 const fjaerM=mange(form([['liten','#ffffff',[0,0,0],[.09,.05,.36]],['liten','#cdb2ff',[0,0,-.22],[.13,.05,.2]]]),160,true);
+const kuleM=mange(KULE,40,true);
 const hjerteM=mange(form([['liten','#ff3f6e',[-.14,.5,0],[.2,.2,.15]],['liten','#ff3f6e',[.14,.5,0],[.2,.2,.15]],['kon','#ff3f6e',[0,.27,0],[.29,.42,.15],[Math.PI,0,0]]]),20,true);
 const blomst=new THREE.Group(); { const a=new THREE.Mesh(BLOMST,FARGE); a.add(new THREE.Mesh(BLOMST,STREK)); const s=new THREE.Mesh(new THREE.CylinderGeometry(.75,.45,9,20,1,true).translate(0,4.5,0),new THREE.MeshBasicMaterial({color:'#b04dff',transparent:true,opacity:.26,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending})); blomst.add(a,s); blomst.sol=a; blomst.visible=false; scene.add(blomst); }
 const monster=new Monster(); scene.add(monster.g);
@@ -48,13 +58,11 @@ const ILDF=['#fff0a0','#ffc22e','#ff7a1f','#e23b2b','#5b3344'];
 function flamme(x,y,z,vx,vz,liv,s){ if(S.stille) return; if(part.length>=PMAKS) part.shift(); part.push({x,y,z,vx:vx+rnd(.8,-.8),vy:rnd(1.8,.4),vz:vz+rnd(.8,-.8),l:liv,t:0,s,ild:1,g:-1}); }
 
 // ---------- Spillet ----------
-const VERDI={klump:{hp:7,fart:1.7,r:.44,xp:1,s:1},pigg:{hp:5,fart:2.9,r:.36,xp:1,s:1},oye:{hp:13,fart:2.3,r:.42,xp:2,s:1},tjukk:{hp:46,fart:1.25,r:.7,xp:4,s:1},stor:{hp:240,fart:1.6,r:1.15,xp:22,s:1.55}};
-const SPLATT={klump:'#a6e22e',pigg:'#ffc22e',oye:'#ff4fa0',tjukk:'#3aa0ff',stor:'#ff3f6e'};
 const MAKSNIVA=4;
 let S;
 function nytt(modus){
   S={fase:'spill',modus,t:0,x:0,z:0,ret:0,sikt:0,h:0,vx:0,vz:0,hopp:0,bakke:true,gaar:0,trinn:0,krefter:{laser:0,vinger:0,ild:0,horn:0,klor:0,hoder:0},sup:{},skala:1,visSkala:.1,
-    maksLiv:modus==='lett'?7:6,trygg:1.5,xp:0,niva:0,fiender:[],xpk:[],fjaer:[],hjerter:[],spor:[],blomst:null,cd:{laser:1,ild:1.5,horn:2.5,klor:.5,vinger:0,klask:1,propell:0},
+    maksLiv:modus==='lett'?7:6,trygg:1.5,xp:0,niva:0,fiender:[],kuler:[],xpk:[],fjaer:[],hjerter:[],spor:[],blomst:null,cd:{laser:1,ild:1.5,horn:2.5,klor:.5,vinger:0,klask:1,propell:0},
     stang:0,ildPaa:0,propell:0,spinn:0,laserVis:[],klask:0,drept:0,neste:0,storTid:55,kjempe:0,rist:0,pop:0,flat:[],falt:0,stille:false};
   S.liv=S.maksLiv; bygg(); part.length=0; for(const m of [...ringer,...klorene]) m.liv=0;
 }
@@ -63,21 +71,21 @@ const trenger=()=>S.trinn>=SISTE?70:Math.round(4+S.niva*7+S.niva**2.3*1.8);
 const kraftig=()=>(1+S.trinn*.1)*(S.kjempe>0?3:1), rekke=()=>.75+S.skala*.35;
 const styr={x:0,z:0};
 
-function lagFiende(type,x,z){ const v=VERDI[type], hp=v.hp*(1+S.t/75+(S.t/210)**2.2)*(S.modus==='lett'?.8:1); S.fiender.push({type,x,z,vx:0,vz:0,hp,r:v.r*v.s,v,fart:v.fart*rnd(1.15,.85)*(S.modus==='lett'?.82:1)*(1+S.t/1500),ret:0,fase:rnd(TAU),flash:0,brann:0,treff:0}); }
+function lagFiende(type,x,z){ const v=VERDI[type], hp=v.hp*(1+S.t/75+(S.t/210)**2.2)*(S.modus==='lett'?.8:1); S.fiender.push({type,x,z,vx:0,vz:0,hp,r:v.r*v.s,v,fart:v.fart*rnd(1.15,.85)*(S.modus==='lett'?.82:1)*(1+S.t/1500),ret:0,lad:rnd(4,1.5),fase:rnd(TAU),flash:0,brann:0,treff:0}); }
 const kant=()=>Math.hypot(kamB.b,kamB.h)*.92+1.5;
 function fodsler(dt){
   const maal=Math.min(S.kjempe>0?300:250,(S.modus==='lett'?8:9)+S.t*.36+(S.t/60)**2*1.5+(S.kjempe>0?150:0));
   S.neste-=dt;
   if(S.neste<=0&&S.fiender.length<maal){ S.neste=clamp(1.1-S.t/260,.13,1.1); const n=1+Math.floor(S.t/50)+(S.kjempe>0?8:0), a0=rnd(TAU);
-    for(let i=0;i<n&&S.fiender.length<MAKS-10;i++){ const a=a0+rnd(.9,-.9),R=kant()+rnd(2),u=Math.random(),type=S.t>95&&u<.13?'tjukk':S.t>60&&u<.34?'oye':S.t>40&&u<.55?'pigg':'klump'; lagFiende(type,S.x+Math.sin(a)*R,S.z+Math.cos(a)*R); } }
-  S.storTid-=dt; if(S.storTid<=0){ S.storTid=S.kjempe>0?8:58; const a=rnd(TAU),n=S.t>260?2:1; for(let i=0;i<n;i++) lagFiende('stor',S.x+Math.sin(a+i)*kant(),S.z+Math.cos(a+i)*kant()); lyd.spill('brol'); }
+    for(let i=0;i<n&&S.fiender.length<MAKS-10;i++){ const a=a0+rnd(.9,-.9),R=kant()+rnd(2),u=Math.random(),T=naaTid(),type=T[3]&&u<.14?T[3]:S.t>25&&u<.45?T[2]:T[1]; lagFiende(type,S.x+Math.sin(a)*R,S.z+Math.cos(a)*R); } }
+  S.storTid-=dt; if(S.storTid<=0){ S.storTid=S.kjempe>0?8:58; const a=rnd(TAU),n=S.t>260?2:1; for(let i=0;i<n;i++) lagFiende(naaTid()[4],S.x+Math.sin(a+i)*kant(),S.z+Math.cos(a+i)*kant()); lyd.spill('brol'); }
 }
 function skad(e,d,kx=0,kz=0,hopp=false){
-  if(e.dod) return; e.hp-=d; e.flash=1; const m=e.type==='stor'?.15:e.type==='tjukk'?.45:1; e.vx+=kx*m; e.vz+=kz*m;
-  if(e.hp>0) return; e.dod=true; S.drept++; lyd.spill('splatt'); sprut(e.x,.4,e.z,SPLATT[e.type],e.type==='stor'?26:5);
+  if(e.dod) return; e.hp-=d; e.flash=1; const m=e.v.sjef?.15:e.v.tung||1; e.vx+=kx*m; e.vz+=kz*m;
+  if(e.hp>0) return; e.dod=true; S.drept++; lyd.spill('splatt'); sprut(e.x,.4,e.z,STOV[e.type],e.v.sjef?26:5);
   if(S.flat.length<70) S.flat.push({type:e.type,x:e.x,z:e.z,ret:e.ret,t:0,s:e.v.s});
   if(S.xpk.length<380) S.xpk.push({x:e.x,z:e.z,v:e.v.xp,t:0,f:rnd(TAU)}); else S.xpk[S.xpk.length-1].v+=e.v.xp;
-  if(S.hjerter.length<20&&(e.type==='stor'||(S.liv<S.maksLiv&&Math.random()<(S.modus==='lett'?.02:.009)))) S.hjerter.push({x:e.x+.4,z:e.z,t:0});
+  if(S.hjerter.length<20&&(e.v.sjef||(S.liv<S.maksLiv&&Math.random()<(S.modus==='lett'?.02:.009)))) S.hjerter.push({x:e.x+.4,z:e.z,t:0});
 }
 function naermest(x,z,maks,unnta){ let b=null,bd=maks*maks; for(const e of S.fiender){ if(e.dod||unnta&&unnta.has(e)) continue; const d=(e.x-x)**2+(e.z-z)**2; if(d<bd){ bd=d; b=e; } } return b; }
 function rundt(x,z,r,d,kast,f){ for(const e of S.fiender){ const dx=e.x-x,dz=e.z-z,q=Math.hypot(dx,dz)||.01; if(q<r+e.r&&(!f||f(dx/q,dz/q))) skad(e,d,dx/q*kast,dz/q*kast); } }
@@ -143,14 +151,18 @@ const HODEF=['#cfa8ff','#9ceaf0','#ffe69a','#ffb4d3'];
 function fiendeSteg(dt){
   const F=S.fiender, far=kant()+7, br=Math.exp(-dt*6);
   for(let i=0;i<F.length;i++){ const e=F[i]; let dx=S.x-e.x,dz=S.z-e.z,q=Math.hypot(dx,dz)||.01;
-    if(q>far){ if(e.type==='stor'){ e.x+=dx*.4; e.z+=dz*.4; } else { const a=Math.atan2(styr.x,styr.z)+rnd(1.4,-1.4),R=kant()+1; e.x=S.x+Math.sin(a)*R; e.z=S.z+Math.cos(a)*R; } continue; }
+    if(q>far){ if(e.v.sjef){ e.x+=dx*.4; e.z+=dz*.4; } else { const a=Math.atan2(styr.x,styr.z)+rnd(1.4,-1.4),R=kant()+1; e.x=S.x+Math.sin(a)*R; e.z=S.z+Math.cos(a)*R; } continue; }
     e.fase+=dt*(4+e.fart); e.flash=Math.max(0,e.flash-dt*7);
     if(e.brann>0){ e.brann-=dt; if((e.bt=(e.bt||0)-dt)<=0){ e.bt=.4; skad(e,(2+S.krefter.ild)*kraftig()); flamme(e.x,.5,e.z,0,0,.4,.2); if(e.dod) continue; } }
-    const sv=e.type==='oye'?Math.sin(e.fase*.6)*.7:0, f=e.fart*(e.type==='pigg'?.45+.95*Math.abs(Math.sin(e.fase*.5)):1);
+    const sv=e.type==='rytter'?Math.sin(e.fase*.25)*.6:0, k=e.v.skudd; let f=e.fart;
+    if(k){ if(q<k[0]) f*=q<k[0]*.55?.25:0; e.sikter=0; e.lad-=dt*(S.modus==='lett'?.65:1); if(q<k[0]+1.2&&e.lad<.55){ f=0; e.sikter=1; if(e.lad<=0){ e.lad=k[1]*rnd(1.3,.8); if(S.kjempe<=0&&S.kuler.length<(S.modus==='lett'?5:9)){ const w=e.r+.3; S.kuler.push({x:e.x+dx/q*w,z:e.z+dz/q*w,a:Math.atan2(dx,dz),v:k[2]*(S.modus==='lett'?.75:1),s:k[3],t:3.2}); sprut(e.x+dx/q*w,.7,e.z+dz/q*w,'#f4edff',5,1.5,.17,.45,1,0); lyd.spill('skudd',k[3]); } } } }
     e.x+=((dx/q)*f+(dz/q)*sv*f+e.vx)*dt; e.z+=((dz/q)*f-(dx/q)*sv*f+e.vz)*dt; e.vx*=br; e.vz*=br; e.ret=Math.atan2(dx,dz);
     for(let j=i+1;j<F.length;j++){ const o=F[j],ax=e.x-o.x; if(ax>1.8||ax<-1.8) continue; const az=e.z-o.z,m=(e.r+o.r)*.88,d2=ax*ax+az*az; if(d2<m*m&&d2>1e-6){ const d=Math.sqrt(d2),u=(m-d)*.5*Math.min(1,dt*14)/d,w=e.r/(e.r+o.r); e.x+=ax*u*2*(1-w); e.z+=az*u*2*(1-w); o.x-=ax*u*2*w; o.z-=az*u*2*w; } }
     if(S.trygg<=0&&S.h<.22&&q<e.r+.34*S.skala&&S.kjempe<=0) au(e);
   }
+  // Kulene går lavt og sakte: man kan hoppe over dem eller styre unna
+  for(const k of S.kuler){ k.t-=dt; k.x+=Math.sin(k.a)*k.v*dt; k.z+=Math.cos(k.a)*k.v*dt; if(S.fase==='spill'&&S.trygg<=0&&S.kjempe<=0&&S.h<.6&&Math.hypot(k.x-S.x,k.z-S.z)<.3*S.skala+k.s){ k.t=0; au(); } }
+  S.kuler=S.kuler.filter(k=>k.t>0);
   S.fiender=F.filter(e=>!e.dod);
 }
 function au(e){
@@ -208,12 +220,13 @@ function tegnVerden(dt){
   for(const {m,p} of pynt){ p.forEach(([x,z,r,s],i)=>{ const w=(v,c)=>c+((v-c)%FELT+FELT*1.5)%FELT-FELT/2; sett(m,i,w(x,S.x),0,w(z,S.z),r,s,s,s); }); settAntall(m,p.length); }
   // Fiender og de flatklemte
   const n={}; for(const t of TYPER) n[t]=0; let sk=0;
-  for(const e of S.fiender){ const m=fiendeM[e.type],i=n[e.type]; if(i>=m.instanceMatrix.count) continue; n[e.type]++; const s=e.v.s, b=Math.sin(e.fase*1.6), hopp=e.type==='oye'?Math.sin(e.fase)*.15:Math.max(0,b)*.16, q=1+b*.1; sett(m,i,e.x,hopp*s,e.z,e.ret,s/Math.sqrt(q),s*q,s/Math.sqrt(q)); m.instanceColor.array[i*3]=e.flash; if(sk<MAKS){ const r=e.r*.95; sett(skygge,sk++,e.x,.03,e.z,0,r,1,r*.9); } }
+  for(const e of S.fiender){ const m=fiendeM[e.type],i=n[e.type]; if(i>=m.instanceMatrix.count) continue; n[e.type]++; const s=e.v.s, b=Math.sin(e.fase*1.6), maskin=e.v.sjef, hopp=maskin?0:Math.abs(b)*.11, q=1+b*(maskin?.02:.05); sett(m,i,e.x,hopp*s,e.z,e.ret,s/Math.sqrt(q),s*q,s/Math.sqrt(q)); if(!maskin&&!e.sikter){ const v=Math.sin(e.fase*1.6)*.16*s,a=m.instanceMatrix.array; a[i*16+4]=Math.cos(e.ret)*v; a[i*16+6]=-Math.sin(e.ret)*v; } m.instanceColor.array[i*3]=Math.max(e.flash,e.sikter&&e.lad<.4?.35:0); if(sk<MAKS){ const r=e.r*.95; sett(skygge,sk++,e.x,.03,e.z,0,r,1,r*.9); } }
   for(const f of S.flat){ const m=fiendeM[f.type],i=n[f.type]; if(i>=m.instanceMatrix.count) continue; n[f.type]++; const u=f.t/.55,b=f.s*1.35*(u>.6?(1-u)/.4:1); sett(m,i,f.x,.02,f.z,f.ret,b,.12*f.s,b); m.instanceColor.array[i*3]=0; }
   for(const t of TYPER) settAntall(fiendeM[t],n[t]);
   S.xpk.forEach((o,i)=>sett(xpM,i,o.x,.35+Math.sin(tid*5+o.f)*.08,o.z,tid*3+o.f,o.v>9?2:1,o.v>9?2.4:1.25,o.v>9?2:1)); settAntall(xpM,S.xpk.length);
   S.hjerter.forEach((h,i)=>{ const s=1.2+Math.sin(tid*6)*.12; sett(hjerteM,i,h.x,.1,h.z,Math.sin(tid*2)*.6,s,s,s); }); settAntall(hjerteM,S.hjerter.length);
   S.fjaer.forEach((f,i)=>sett(fjaerM,i,f.x,.7*S.skala,f.z,f.a,1.25,1.25,1.25)); settAntall(fjaerM,S.fjaer.length);
+  S.kuler.forEach((k,i)=>sett(kuleM,i,k.x,.55,k.z,k.a,k.s,k.s,k.s)); settAntall(kuleM,S.kuler.length);
   // Blomsten
   blomst.visible=!!S.blomst; if(S.blomst){ const b=S.blomst,v=Math.min(1,b.t*2),s=(b.stor?2.6:1.15)*(v+Math.sin(v*Math.PI)*.35)*(1+Math.sin(tid*5)*.05); blomst.position.set(b.x,0,b.z); blomst.scale.setScalar(s); blomst.sol.rotation.y=tid*.5; }
   // Monsteret
@@ -289,7 +302,7 @@ function ferdigIntro(){ gutt.visible=false; $('hud').hidden=false; if(S.fase==='
 function slutt(vant){
   S.fase='slutt'; if(S.stille){ S.vant=vant; return; } slippSpak(); S.propell=S.stang=S.h=0; S.bakke=true; S.laserVis=[]; lagret.best=Math.max(lagret.best||0,S.drept); lagre(); S.kjempeVar=vant; lyd.spill(vant?'super':'brol'); $('rop').className='';
   setTimeout(()=>{ $('hud').hidden=true; $('slutt').hidden=false; const t=vant?'Du ble et kjempemonster!':'Au! Prøv igjen!'; $('sluttTittel').textContent=t; lyd.si(t);
-    $('sluttTekst').textContent=`Du hoppet på ${S.drept} småmonstre på ${Math.floor(S.t/60)} min ${Math.floor(S.t%60)} s.`; },900);
+    $('sluttTekst').textContent=`Du hoppet på ${S.drept} mennesker på ${Math.floor(S.t/60)} min ${Math.floor(S.t%60)} s.`; },900);
 }
 document.querySelectorAll('[data-modus]').forEach(b=>b.onclick=()=>start(b.dataset.modus)); $('igjen').onclick=()=>start(S.modus);
 const LYDP='<path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/>'; function lydKnapp(){ $('kLyd').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round">${LYDP}${lagret.stum?'<path d="M16 9l6 6M22 9l-6 6"/>':'<path d="M16 9q2.500 3 0 6M19 6q5 6 0 12"/>'}</svg>`; lyd.settPaa(!lagret.stum); }
