@@ -26,6 +26,7 @@ const L={
   laser:()=>{ tone(1500,240,.2,.09,'sawtooth'); tone(2200,500,.14,.05,'square'); },
   ild:()=>sus(300,1100,.55,.3), klor:()=>sus(3200,900,.11,.22,'highpass'), bitt:()=>{ tone(320,120,.06,.14,'square'); }, vind:()=>sus(500,1900,.22,.16), stang:()=>{ tone(90,260,.22,.28,'sawtooth'); sus(400,1300,.2,.2); },
   skudd:s=>{ sus(s>.3?700:1700,150,s>.3?.35:.14,.28,'lowpass'); tone(s>.3?120:260,50,.16,.22); },
+  klonk:()=>{ tone(980,760,.12,.2,'triangle'); tone(1730,1500,.07,.1,'square'); sus(3000,900,.05,.15); },
   au:()=>{ tone(420,150,.24,.3,'square'); }, hjerte:()=>[523,784].forEach((f,i)=>tone(f,f,.15,.16,'triangle',i*.09)),
   blomst:()=>[523,659,784,1047].forEach((f,i)=>tone(f,f*1.01,.3,.13,'triangle',i*.07)),
   del:()=>{ [392,523,659,784,1047].forEach((f,i)=>tone(f,f,.35,.15,'triangle',i*.06)); tone(70,230,.5,.3,'sawtooth'); },
