@@ -1,6 +1,6 @@
 // Monsterfoten: styring, fiender, krefter, tegning og skjermbilder.
 // steg(dt) er selve spillet og tegner ingenting, så det kan prøvespilles fort av en robot (se window.monster).
-import {THREE,Monster,KREFTER,SUPER,DELER,SISTE,FIENDER,KULE,PYNT,BLOMST,GUTT,FARGE,STREK,flash,form} from './figurer.js';
+import {THREE,Monster,KREFTER,SUPER,DELER,SISTE,FIENDER,KULE,PYNT,BLOMST,MENNESKE,FARGE,STREK,flash,treffarge,bildeMat,form} from './figurer.js';
 import * as lyd from './lyd.js';
 
 const $=id=>document.getElementById(id), rnd=(a=1,b=0)=>b+Math.random()*(a-b), clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), TAU=Math.PI*2;
@@ -18,34 +18,35 @@ const STOV={bonde:'#f0c75a',kone:'#c9a0ff',musket:'#6f93ff',rytter:'#e9c8a0',sol
 // Tidene glir over i hverandre: [starter, vanlig, rask eller skytter, tung, sjef]
 const TIDER=[[0,'bonde','kone',null,'traktor'],[110,'bonde','musket','rytter','kanon'],[215,'soldat','musket','skjold','tanks']];
 const naaTid=()=>S.kjempe>0?TIDER[Math.random()*3|0]:TIDER[S.t<110?0:S.t<215?1:Math.random()<.18?1:2];
-const lerret=$('lerret'), rend=new THREE.WebGLRenderer({canvas:lerret,antialias:true}); rend.outputColorSpace=THREE.LinearSRGBColorSpace; rend.setClearColor('#2c7a6c');
+const lerret=$('lerret'), rend=new THREE.WebGLRenderer({canvas:lerret,antialias:true}); rend.outputColorSpace=THREE.LinearSRGBColorSpace; rend.setClearColor('#2b4038');
 let punkt=Math.min(devicePixelRatio||1,2); rend.setPixelRatio(punkt);
 const scene=new THREE.Scene(), kam=new THREE.PerspectiveCamera(36,1,1,160), RET=new THREE.Vector3(0,.84,.56).normalize();
-const MAKS=320, TYPER=Object.keys(FIENDER), O=new THREE.Object3D(), FA=new THREE.Color();
+const MAKS=420, TYPER=Object.keys(FIENDER), O=new THREE.Object3D(), FA=new THREE.Color();
 function mange(geo,n,strek=true,blink=true){
-  const a=new THREE.InstancedMesh(geo,blink?FARGE.clone():FARGE,n); a.frustumCulled=false; a.count=0;
+  const a=new THREE.InstancedMesh(geo,geo.bilder?bildeMat(FARGE,geo):blink?FARGE.clone():FARGE,n); if(geo.bilder){ a.bilde=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3); a.bilde.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aB',a.bilde); } a.frustumCulled=false; a.count=0;
   if(blink){ a.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3); a.instanceColor.setUsage(THREE.DynamicDrawUsage); } a.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(a);
   if(strek){ const b=new THREE.InstancedMesh(geo,STREK,n); b.instanceMatrix=a.instanceMatrix; b.frustumCulled=false; scene.add(b); a.strek=b; } return a;
 }
-const settAntall=(m,n)=>{ m.count=n; if(m.strek) m.strek.count=n; m.visible=n>0; if(m.strek) m.strek.visible=n>0; m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; };
-const fiendeM={}; for(const t of TYPER) fiendeM[t]=mange(FIENDER[t],VERDI[t].sjef?24:MAKS);
+const settAntall=(m,n)=>{ m.count=n; if(m.strek) m.strek.count=n; m.visible=n>0; if(m.strek) m.strek.visible=n>0; m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; if(m.bilde) m.bilde.needsUpdate=true; };
+const fiendeM={}; for(const t of TYPER) fiendeM[t]=mange(FIENDER[t],VERDI[t].sjef?24:MAKS,!!VERDI[t].sjef);
 // Bakken
 const bakke=new THREE.Mesh(new THREE.PlaneGeometry(240,240).rotateX(-Math.PI/2),new THREE.ShaderMaterial({vertexShader:'varying vec2 p; void main(){ vec4 w=modelMatrix*vec4(position,1.); p=w.xz; gl_Position=projectionMatrix*viewMatrix*w; }',
   fragmentShader:`varying vec2 p; float h(vec2 a){ return fract(sin(dot(a,vec2(12.7,78.2)))*4375.5); } float n(vec2 a){ vec2 i=floor(a),f=fract(a); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-  void main(){ float v=n(p*.16)*.65+n(p*.5)*.35; vec3 c=v>.6?vec3(.27,.6,.5):v>.42?vec3(.22,.53,.46):vec3(.17,.45,.43); float s=n(p*.09+40.); if(s>.7) c=mix(c,vec3(.42,.42,.62),.55); if(n(p*2.6)>.84) c*=1.09; gl_FragColor=vec4(c,1.); }`})); scene.add(bakke);
+  void main(){ float v=n(p*.16)*.65+n(p*.5)*.35; vec3 c=mix(vec3(.2,.29,.22),vec3(.33,.42,.27),smoothstep(.3,.7,v)); float s=n(p*.07+40.)+n(p*.6)*.16; c=mix(c,vec3(.4,.34,.25),smoothstep(.66,.8,s)*.85); c*=.93+.14*n(p*3.1); c*=1.-.1*step(.82,n(p*7.)); gl_FragColor=vec4(c,1.); }`})); scene.add(bakke);
 // Pynten flytter seg rundt spilleren, så verden aldri tar slutt
-const FELT=64, pynt=[['gress',150],['blom',70],['stein',34],['sopp',26]].map(([n,a])=>({m:mange(PYNT[n],a,n!=='gress'&&n!=='blom',false),p:Array.from({length:a},()=>[rnd(FELT),rnd(FELT),rnd(TAU),rnd(1.7,.9)])}));
+const FELT=84, pynt=[['gress',240],['blom',60],['stein',46],['busk',38],['stubbe',14],['tre',20]].map(([n,a])=>({m:mange(PYNT[n],a,false,false),p:Array.from({length:a},()=>[rnd(FELT),rnd(FELT),rnd(TAU),rnd(1.7,.9)])}));
 const flat=(farge,op,n,geo,blend=THREE.NormalBlending)=>{ const m=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:farge,transparent:true,opacity:op,depthWrite:false,blending:blend}),n); m.frustumCulled=false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return m; };
 const skygge=flat('#0c2b3a',.34,MAKS+4,new THREE.CircleGeometry(1,18).rotateX(-Math.PI/2)); skygge.renderOrder=1;
-const xpM=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.17),new THREE.MeshBasicMaterial({color:'#e29bff'}),400); xpM.frustumCulled=false; scene.add(xpM);
+const xpM=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:'#e29bff'}),400); xpM.frustumCulled=false; scene.add(xpM);
 const PMAKS=700, partM=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshBasicMaterial(),PMAKS); partM.frustumCulled=false; partM.setColorAt(0,FA); scene.add(partM);
-const fjaerM=mange(form([['liten','#8df03c',[0,0,0],.2],['liten','#e4ffb0',[.05,.09,.07],.07]]),160,true); // de grønne kulene fra vingene
 const sirkel=new THREE.Mesh(new THREE.RingGeometry(.95,1,56).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#eaffc0',transparent:true,depthWrite:false})); scene.add(sirkel); // så langt når sparket
 const kuleM=mange(KULE,40,true);
 const hjerteM=mange(form([['liten','#ff3f6e',[-.14,.5,0],[.2,.2,.15]],['liten','#ff3f6e',[.14,.5,0],[.2,.2,.15]],['kon','#ff3f6e',[0,.27,0],[.29,.42,.15],[Math.PI,0,0]]]),20,true);
 const blomst=new THREE.Group(); { const a=new THREE.Mesh(BLOMST,FARGE); a.add(new THREE.Mesh(BLOMST,STREK)); const s=new THREE.Mesh(new THREE.CylinderGeometry(.75,.45,9,20,1,true).translate(0,4.5,0),new THREE.MeshBasicMaterial({color:'#b04dff',transparent:true,opacity:.26,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending})); blomst.add(a,s); blomst.sol=a; blomst.visible=false; scene.add(blomst); }
 const monster=new Monster(); scene.add(monster.g);
-const gutt=new THREE.Group(); { const a=new THREE.Mesh(GUTT,FARGE); a.add(new THREE.Mesh(GUTT,STREK)); gutt.add(a); gutt.visible=false; scene.add(gutt); }
+const gutt=mange(MENNESKE,1,false);
+const vindGeo=new THREE.BufferGeometry(); { const p=[]; for(const [r,o] of [[1,0],[.86,.35],[.74,-.3]]) for(let i=0;i<10;i++){ const t=x=>.035*Math.sin(x/10*Math.PI), q=(j,s)=>{ const a=-.34+o*.3+j*.062; return [Math.sin(a)*(r+s*t(j)),0,Math.cos(a)*(r+s*t(j))]; }; p.push(...q(i,-1),...q(i,1),...q(i+1,1),...q(i,-1),...q(i+1,1),...q(i+1,-1)); } vindGeo.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); }
+const vindM=flat('#f2f7ee',.75,64,vindGeo); vindM.material.side=THREE.DoubleSide;
 // Korte effekter: stråler, ringer og klor
 const straaler=Array.from({length:24},()=>{ const g=new THREE.Group(), l=(r,f,o,b)=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,1,10,1).rotateX(Math.PI/2).translate(0,0,.5),new THREE.MeshBasicMaterial({color:f,transparent:true,opacity:o,depthWrite:false,blending:b})); g.add(m); }; l(.2,'#ff2255',.55,THREE.AdditiveBlending); l(.09,'#ffe9c0',1,THREE.NormalBlending); g.visible=false; scene.add(g); return g; });
 const effekt=(geo,n)=>Array.from({length:n},()=>{ const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide})); m.visible=false; m.liv=0; scene.add(m); return m; });
@@ -63,8 +64,8 @@ const MAKSNIVA=4;
 let S;
 function nytt(modus){
   S={fase:'spill',modus,t:0,x:0,z:0,ret:0,sikt:0,h:0,vx:0,vz:0,hopp:0,bakke:true,gaar:0,trinn:0,krefter:{laser:0,vinger:0,ild:0,horn:0,klor:0,hoder:0},sup:{},skala:1,visSkala:.1,
-    maksLiv:modus==='lett'?5:3,trygg:1.5,xp:0,niva:0,fiender:[],kuler:[],xpk:[],fjaer:[],hjerter:[],spor:[],blomst:null,cd:{laser:1,ild:1.5,horn:2.5,klor:.5,vinger:0,klask:1,spark:.3},
-    stang:0,ildPaa:0,spark:0,sparkNr:0,rumpe:0,laserVis:[],klask:0,drept:0,neste:0,storTid:55,kjempe:0,rist:0,pop:0,flat:[],falt:0,stille:false};
+    maksLiv:modus==='lett'?5:3,trygg:1.5,xp:0,niva:0,fiender:[],kuler:[],xpk:[],hjerter:[],spor:[],vind:[],tall:[],blomst:null,cd:{laser:1,ild:1.5,horn:2.5,klor:.5,vinger:0,klask:1,spark:.3},
+    stang:0,ildPaa:0,spark:0,sparkNr:0,rumpe:0,laserVis:[],klask:0,drept:0,neste:0,storTid:55,kjempe:0,rist:0,pop:0,falne:[],frys:0,falt:0,stille:false};
   S.liv=fullt(); bygg(); part.length=0; for(const m of [...ringer,...klorene]) m.liv=0;
 }
 // Livet telles i kvarte hjerter, for steinhuden tar av for det meste
@@ -74,19 +75,22 @@ const trenger=()=>S.trinn>=SISTE?70:Math.round(4+S.niva*7+S.niva**2.3*1.8);
 const kraftig=()=>(1+S.trinn*.1)*(S.kjempe>0?3:1), rekke=()=>.75+S.skala*.35;
 const styr={x:0,z:0};
 
-function lagFiende(type,x,z){ const v=VERDI[type], hp=v.hp*(1+S.t/75+(S.t/210)**2.2)*(S.modus==='lett'?.8:1); S.fiender.push({type,x,z,vx:0,vz:0,hp,r:v.r*v.s,v,fart:v.fart*rnd(1.15,.85)*(S.modus==='lett'?.82:1)*(1+S.t/1500),ret:0,lad:rnd(4,1.5),fase:rnd(TAU),flash:0,brann:0,treff:0}); }
+function lagFiende(type,x,z){ const v=VERDI[type], hp=v.hp*(1+S.t/75+(S.t/210)**2.2)*(S.modus==='lett'?.8:1); S.fiender.push({type,x,z,vx:0,vz:0,hp,r:v.r*v.s,v,fart:v.fart*1.2*rnd(1.15,.85)*(S.modus==='lett'?.82:1)*(1+S.t/1500),ret:0,slag:0,hvil:rnd(.4),vakler:0,skjot:0,lad:rnd(4,1.5),fase:rnd(TAU),flash:0,brann:0,treff:0}); }
 const kant=()=>Math.hypot(kamB.b,kamB.h)*.92+1.5;
 function fodsler(dt){
-  const maal=Math.min(S.kjempe>0?300:250,(S.modus==='lett'?8:9)+S.t*.36+(S.t/60)**2*1.5+(S.kjempe>0?150:0));
+  const maal=Math.min(S.kjempe>0?380:330,(S.modus==='lett'?12:14)+S.t*.5+(S.t/60)**2*2.5+(S.kjempe>0?150:0));
   S.neste-=dt;
-  if(S.neste<=0&&S.fiender.length<maal){ S.neste=clamp(1.1-S.t/260,.13,1.1); const n=1+Math.floor(S.t/50)+(S.kjempe>0?8:0), a0=rnd(TAU);
+  if(S.neste<=0&&S.fiender.length<maal){ S.neste=clamp(.85-S.t/300,.11,.85); const n=1+Math.floor(S.t/50)+(S.kjempe>0?8:0), a0=rnd(TAU);
     for(let i=0;i<n&&S.fiender.length<MAKS-10;i++){ const a=a0+rnd(.9,-.9),R=kant()+rnd(2),u=Math.random(),T=naaTid(),type=T[3]&&u<.14?T[3]:S.t>25&&u<.45?T[2]:T[1]; lagFiende(type,S.x+Math.sin(a)*R,S.z+Math.cos(a)*R); } }
   S.storTid-=dt; if(S.storTid<=0){ S.storTid=S.kjempe>0?8:58; const a=rnd(TAU),n=S.t>260?2:1; for(let i=0;i<n;i++) lagFiende(naaTid()[4],S.x+Math.sin(a+i)*kant(),S.z+Math.cos(a+i)*kant()); lyd.spill('brol'); }
 }
-function skad(e,d,kx=0,kz=0,hopp=false){
-  if(e.dod) return; e.hp-=d; e.flash=1; const m=e.v.sjef?.15:e.v.tung||1; e.vx+=kx*m; e.vz+=kz*m;
-  if(e.hp>0) return; e.dod=true; S.drept++; lyd.spill('splatt'); sprut(e.x,.4,e.z,STOV[e.type],e.v.sjef?26:5);
-  if(S.flat.length<70) S.flat.push({type:e.type,x:e.x,z:e.z,ret:e.ret,t:0,s:e.v.s});
+function skad(e,d,kx=0,kz=0){
+  if(e.dod) return; e.hp-=d; e.flash=1; const m=e.v.sjef?.15:e.v.tung||1; e.vx+=kx*m; e.vz+=kz*m; if(Math.hypot(kx,kz)>2&&!e.v.sjef){ e.vakler=.22; e.slag=0; }
+  // Tall som spretter opp, gnister og et lite dunk gjør at man kjenner treffet
+  if(!S.stille){ if(e.tall&&e.tall.t<.12){ e.tall.v+=d; e.tall.t=0; } else if(S.tall.length<34) S.tall.push(e.tall={x:e.x,z:e.z,y:1.5*e.v.s,v:d,t:0,dx:rnd(.5,-.5)}); sprut(e.x,.8,e.z,'#fff3c0',2,4,.09,.22,3); lyd.spill('treff'); }
+  if(e.hp>0) return; e.dod=true; S.drept++; lyd.spill('splatt'); sprut(e.x,.5,e.z,STOV[e.type],e.v.sjef?30:4);
+  if(e.v.sjef){ ristes(.5); S.frys=.12; lyd.spill('brol'); for(let i=0;i<22;i++) flamme(e.x+rnd(1,-1),rnd(1.2),e.z+rnd(1,-1),rnd(3,-3),rnd(3,-3),.8,.5); }
+  if(S.falne.length<110) S.falne.push({type:e.type,x:e.x,z:e.z,ret:e.ret,t:0,s:e.v.s,vx:e.vx*1.1,vz:e.vz*1.1,vy:e.v.sjef?0:Math.min(6,1.5+Math.hypot(e.vx,e.vz)*.35),y:0});
   if(S.xpk.length<380) S.xpk.push({x:e.x,z:e.z,v:e.v.xp,t:0,f:rnd(TAU)}); else S.xpk[S.xpk.length-1].v+=e.v.xp;
   if(S.hjerter.length<20&&(e.v.sjef||(S.liv<fullt()&&Math.random()<(S.modus==='lett'?.02:.009)))) S.hjerter.push({x:e.x+.4,z:e.z,t:0});
 }
@@ -96,29 +100,33 @@ function linje(x,z,a,L,b,d,kast=1){ const sx=Math.sin(a),sz=Math.cos(a); for(con
 const ristes=v=>{ if(!rolig) S.rist=Math.max(S.rist,v); };
 
 function hoppSteg(dt){
-  const k=S.krefter, fart=(4.5+(S.trinn>=1?.35:0)+(S.trinn>=3?.7:0)+k.vinger*.22)*(S.kjempe>0?1.5:1), lett=Math.hypot(styr.x,styr.z);
+  const k=S.krefter, fart=(5.5+(S.trinn>=1?.35:0)+(S.trinn>=3?.7:0)+k.vinger*.22)*(S.kjempe>0?1.5:1), lett=Math.hypot(styr.x,styr.z);
   if(S.stang>0){ S.stang-=dt; S.x+=Math.sin(S.sikt)*dt*(20+S.skala*3); S.z+=Math.cos(S.sikt)*dt*(20+S.skala*3); S.h+=((k.vinger?.6:.15)-S.h)*Math.min(1,dt*12); S.trygg=Math.max(S.trygg,.25); S.ret=S.sikt;
     for(const e of S.fiender) if(!e.dod&&(e.treff-=dt)<=0&&Math.hypot(e.x-S.x,e.z-S.z)<.95*rekke()+e.r+(S.sup.ild?.5:0)){ e.treff=.3; const s=Math.sign((e.x-S.x)*Math.cos(S.sikt)-(e.z-S.z)*Math.sin(S.sikt))||1; skad(e,(15+k.horn*8)*kraftig()*(S.sup.ild?2:1),Math.sin(S.sikt)*9+Math.cos(S.sikt)*s*7,Math.cos(S.sikt)*9-Math.sin(S.sikt)*s*7); }
     if(S.sup.ild&&(S.sporTid=(S.sporTid||0)-dt)<=0){ S.sporTid=.045; S.spor.push({x:S.x,z:S.z,t:3.2,f:0}); if(S.spor.length>70) S.spor.shift(); }
     if(S.stang<=0){ S.bakke=true; S.hopp=0; if(!k.vinger) S.h=0; } return; }
   const m=Math.min(1,dt*13); S.vx+=(styr.x*fart*1.05-S.vx)*m; S.vz+=(styr.z*fart*1.05-S.vz)*m; S.x+=S.vx*dt; S.z+=S.vz*dt; if(lett>.12) S.ret=Math.atan2(styr.x,styr.z);
   // Med vinger flyr man. Uten går man i små hopp, og står stille når man ikke styrer.
-  if(k.vinger){ S.bakke=false; S.hopp=.5; S.h+=(1.15+S.skala*.25+Math.sin(S.t*4)*.14-S.h)*Math.min(1,dt*5); return; }
+  if(k.vinger){ S.bakke=false; S.hopp=.5; S.h+=(.62+S.skala*.12+Math.sin(S.t*4)*.14-S.h)*Math.min(1,dt*5); return; }
   if(S.bakke){ S.h=0; if(lett<.12){ S.hopp=0; return; } S.hopp+=dt/.06; if(S.hopp>=1){ S.bakke=false; S.hopp=0; S.gaar++; } }
   else { S.hopp+=dt/.27; S.h=Math.sin(Math.min(1,S.hopp)*Math.PI)*(S.trinn?.28:.45)*S.skala; if(S.hopp>=1){ S.bakke=true; S.hopp=0; S.h=0; lyd.spill('tramp',0); sprut(S.x,.08,S.z,'#8fcbb0',2,2.5,.1,.3,1.2); } }
 }
 // Sparket: av seg selv når noen er innenfor sirkelen, og det treffer alle rundt. Hvert fjerde er et rumpestuss med større sirkel.
-const sparkR=()=>(1.4+S.trinn*.015)*rekke();
+const sparkR=()=>(1.6+S.trinn*.02)*rekke();
 function spark(){
   const e=naermest(S.x,S.z,sparkR()+.45); if(!e) return; S.cd.spark=(S.trinn>=1?.62:.78)-(S.trinn>=3?.08:0); S.gaar+=S.bakke?1:0; S.sparkNr++; S.sikt=Math.atan2(e.x-S.x,e.z-S.z);
   const rumpe=S.trinn>=2&&S.sparkNr%4===0, r=sparkR()*(rumpe?1.65:1); if(rumpe) S.rumpe=1; else S.spark=1;
-  rundt(S.x,S.z,r,(9+S.trinn*1.1)*(rumpe?2.2:1)*kraftig(),(rumpe?13:8)*(S.trinn>=4?1.25:1)); visEff(ringer,S.x,.08,S.z,r,rumpe?'#ffe69a':'#eaffc0',rumpe?.34:.22);
-  if(rumpe||S.kjempe>0){ lyd.spill('rumpe'); ristes(S.kjempe>0?.4:.2); sprut(S.x,.1,S.z,'#d8c7a0',8,6,.16,.4,2); } else { lyd.spill('stang'); ristes(.05); }
+  S.frys=rumpe?.07:.045; rundt(S.x,S.z,r,(9+S.trinn*1.1)*(rumpe?2.2:1)*kraftig(),(rumpe?15:10)*(S.trinn>=4?1.25:1)); visEff(ringer,S.x,.08,S.z,r,rumpe?'#ffe69a':'#eaffc0',rumpe?.34:.22);
+  if(rumpe||S.kjempe>0){ lyd.spill('rumpe'); ristes(S.kjempe>0?.4:.2); sprut(S.x,.1,S.z,'#d8c7a0',8,6,.16,.4,2); } else { lyd.spill('stang'); ristes(.12); }
 }
+// Vindstøtet fra vingene: gjør litt skade og blåser alle bakover
+const vindR=n=>(2.7+n*.35)*rekke();
+function vind(n,K){ const r=vindR(n); S.cd.vinger=2.6-n*.25; S.flaks=1; lyd.spill('vind'); rundt(S.x,S.z,r,(2+n*2)*K,11+n*2.5);
+  for(let i=0;i<9;i++) S.vind.push({a:i/9*TAU+rnd(.2),r,t:0,x:S.x,z:S.z,b:rnd(1.2,.8)}); for(let i=0;i<14;i++){ const a=rnd(TAU); if(part.length<PMAKS&&!S.stille) part.push({x:S.x+Math.sin(a),y:.2,z:S.z+Math.cos(a),vx:Math.sin(a)*r*2,vy:.8,vz:Math.cos(a)*r*2,l:.45,t:0,s:.13,f:'#cfc7a8',g:1}); } }
 function kreftSteg(dt){
   const k=S.krefter, c=S.cd, K=kraftig(), R=rekke(); for(const n in c) c[n]-=dt;
   if(c.spark<=0&&S.stang<=0) spark();
-  if(k.vinger&&c.vinger<=0&&naermest(S.x,S.z,8)){ c.vinger=1.25-k.vinger*.12; const n=2+k.vinger*2, a0=rnd(TAU); lyd.spill('vind'); for(let i=0;i<n&&S.fjaer.length<150;i++) S.fjaer.push({x:S.x,z:S.z,a:a0+i/n*TAU,t:.55+k.vinger*.06,d:(5+k.vinger*2)*K,tatt:new Set()}); }
+  if(k.vinger&&c.vinger<=0&&naermest(S.x,S.z,vindR(k.vinger))){ vind(k.vinger,K); }
   // Hender klasker til klørne kommer
   if(S.trinn>=5&&!k.klor&&c.klask<=0){ const e=naermest(S.x,S.z,2*R); if(e){ c.klask=S.trinn>=6?.65:1; S.klask=1; const a=Math.atan2(e.x-S.x,e.z-S.z); S.sikt=a; rundt(S.x,S.z,1.7*R,9*K,9,(x,z)=>x*Math.sin(a)+z*Math.cos(a)>.35); visEff(ringer,S.x+Math.sin(a)*R,.5,S.z+Math.cos(a)*R,.8,'#ffffff',.16); lyd.spill('stang'); } }
   if(k.klor&&!S.sup.klor&&c.klor<=0){ const e=naermest(S.x,S.z,2.5*R); if(e){ c.klor=1.05-k.klor*.1; S.klask=1; const a=Math.atan2(e.x-S.x,e.z-S.z), n=k.klor>=4?4:k.klor>=2?2:1, r=(1.7+k.klor*.13)*R;
@@ -138,42 +146,43 @@ function kreftSteg(dt){
   for(const l of monster.halser){ l.cd=(l.cd??rnd(1))-dt; if(l.cd>0) continue; const rv=(S.sup.klor?4.4:2.5+k.hoder*.12)*R, e=naermest(S.x,S.z,rv,brukt); if(!e){ l.cd=.15; continue; } brukt.add(e);
     l.cd=S.sup.klor?.42:1.3-k.hoder*.11; l.bitt=1; const dx=(e.x-S.x)/W,dz=(e.z-S.z)/W; l.mal=l.mal||new THREE.Vector3(); l.mal.set(dx*co-dz*si,Math.max(.1,.4/W),dx*si+dz*co);
     if(S.sup.klor){ rundt(e.x,e.z,1.25,24*K,3); visEff(klorene,e.x-Math.sin(l.fase)*.8,.5,e.z-Math.cos(l.fase)*.8,1.5,HODEF[l.fase*10%4|0],.2,l.fase); lyd.spill('klor'); } else { skad(e,(10+k.hoder*4)*K,dx*2,dz*2); } lyd.spill('bitt'); }
-  for(const f of S.fjaer){ f.t-=dt; f.x+=Math.sin(f.a)*dt*13; f.z+=Math.cos(f.a)*dt*13; for(const e of S.fiender) if(!e.dod&&!f.tatt.has(e)&&Math.abs(e.x-f.x)<e.r+.3&&Math.abs(e.z-f.z)<e.r+.3){ f.tatt.add(e); skad(e,f.d,Math.sin(f.a)*3,Math.cos(f.a)*3); if(f.tatt.size>1+k.vinger/2){ f.t=0; break; } } }
-  S.fjaer=S.fjaer.filter(f=>f.t>0);
   for(const s of S.spor){ s.t-=dt; if((s.f-=dt)<=0){ s.f=.3; rundt(s.x,s.z,.75,6*K,.4); } if(Math.random()<dt*9) flamme(s.x+rnd(.4,-.4),.1,s.z+rnd(.4,-.4),0,0,.5,.26); } S.spor=S.spor.filter(s=>s.t>0);
   for(const l of S.laserVis) l.t-=dt; S.laserVis=S.laserVis.filter(l=>l.t>0); S.klask=Math.max(0,S.klask-dt*4.5); S.spark=Math.max(0,S.spark-dt*4); S.rumpe=Math.max(0,S.rumpe-dt*2.8);
 }
 const HODEF=['#cfa8ff','#9ceaf0','#ffe69a','#ffb4d3'];
+const k0=e=>!!e.v.skudd;
 function fiendeSteg(dt){
   const F=S.fiender, far=kant()+7, br=Math.exp(-dt*6);
   for(let i=0;i<F.length;i++){ const e=F[i]; let dx=S.x-e.x,dz=S.z-e.z,q=Math.hypot(dx,dz)||.01;
     if(q>far){ if(e.v.sjef){ e.x+=dx*.4; e.z+=dz*.4; } else { const a=Math.atan2(styr.x,styr.z)+rnd(1.4,-1.4),R=kant()+1; e.x=S.x+Math.sin(a)*R; e.z=S.z+Math.cos(a)*R; } continue; }
     e.fase+=dt*(4+e.fart); e.flash=Math.max(0,e.flash-dt*7);
     if(e.brann>0){ e.brann-=dt; if((e.bt=(e.bt||0)-dt)<=0){ e.bt=.4; skad(e,(2+S.krefter.ild)*kraftig()); flamme(e.x,.5,e.z,0,0,.4,.2); if(e.dod) continue; } }
-    const sv=e.type==='rytter'?Math.sin(e.fase*.25)*.6:0, k=e.v.skudd; let f=e.fart;
-    if(k){ if(q<k[0]) f*=q<k[0]*.55?.25:0; e.sikter=0; e.lad-=dt*(S.modus==='lett'?.65:1); if(q<k[0]+1.2&&e.lad<.55){ f=0; e.sikter=1; if(e.lad<=0){ e.lad=k[1]*rnd(1.3,.8); if(S.kjempe<=0&&S.kuler.length<(S.modus==='lett'?5:9)){ const w=e.r+.3; S.kuler.push({stor:e.v.sjef,x:e.x+dx/q*w,z:e.z+dz/q*w,a:Math.atan2(dx,dz),v:k[2]*(S.modus==='lett'?.75:1),s:k[3],t:3.2}); sprut(e.x+dx/q*w,.7,e.z+dz/q*w,'#f4edff',5,1.5,.17,.45,1,0); lyd.spill('skudd',k[3]); } } } }
+    if(e.vakler>0){ e.vakler-=dt; e.x+=e.vx*dt; e.z+=e.vz*dt; e.vx*=br; e.vz*=br; continue; }
+    const naa=e.r+.34*S.skala+(k0(e)?.15:.5); // så langt rekker våpenet, også når monsteret flyr
+    if(e.slag>0){ const for_=e.slag; e.slag-=dt; if(for_>.2&&e.slag<=.2&&q<naa+.25&&S.trygg<=0&&S.stang<=0&&S.kjempe<=0) au(e.v.sjef,-dx/q,-dz/q); } else { e.hvil-=dt; if(q<naa&&e.hvil<=0){ e.slag=.5; e.hvil=rnd(1.1,.7); } }
+    const sv=e.type==='rytter'?Math.sin(e.fase*.25)*.6:0, k=e.v.skudd; let f=e.slag>0?e.fart*.15:q<naa*.8?0:e.fart; e.skjot=Math.max(0,e.skjot-dt);
+    if(k){ if(q<k[0]) f*=q<k[0]*.55?.25:0; e.sikter=0; e.lad-=dt*(S.modus==='lett'?.65:1); if(q<k[0]+1.2&&e.lad<.55){ f=0; e.sikter=1; if(e.lad<=0){ e.lad=k[1]*rnd(1.3,.8); e.skjot=.25; if(S.kjempe<=0&&S.kuler.length<(S.modus==='lett'?5:9)){ const w=e.r+.3; S.kuler.push({stor:e.v.sjef,x:e.x+dx/q*w,z:e.z+dz/q*w,a:Math.atan2(dx,dz),v:k[2]*(S.modus==='lett'?.75:1),s:k[3],t:3.2}); sprut(e.x+dx/q*w,.7,e.z+dz/q*w,'#f4edff',5,1.5,.17,.45,1,0); lyd.spill('skudd',k[3]); } } } }
     e.x+=((dx/q)*f+(dz/q)*sv*f+e.vx)*dt; e.z+=((dz/q)*f-(dx/q)*sv*f+e.vz)*dt; e.vx*=br; e.vz*=br; e.ret=Math.atan2(dx,dz);
     for(let j=i+1;j<F.length;j++){ const o=F[j],ax=e.x-o.x; if(ax>1.8||ax<-1.8) continue; const az=e.z-o.z,m=(e.r+o.r)*.88,d2=ax*ax+az*az; if(d2<m*m&&d2>1e-6){ const d=Math.sqrt(d2),u=(m-d)*.5*Math.min(1,dt*14)/d,w=e.r/(e.r+o.r); e.x+=ax*u*2*(1-w); e.z+=az*u*2*(1-w); o.x-=ax*u*2*w; o.z-=az*u*2*w; } }
-    // I lufta når bare ryttere og sjefer opp
-    if(S.trygg<=0&&S.stang<=0&&q<e.r+.32*S.skala&&S.kjempe<=0&&(!S.krefter.vinger||e.v.sjef||e.type==='rytter')) au(e.v.sjef);
   }
   // Kulene går sakte, så man kan styre unna
-  for(const k of S.kuler){ k.t-=dt; k.x+=Math.sin(k.a)*k.v*dt; k.z+=Math.cos(k.a)*k.v*dt; if(S.fase==='spill'&&S.trygg<=0&&S.kjempe<=0&&Math.hypot(k.x-S.x,k.z-S.z)<.3*S.skala+k.s){ k.t=0; au(k.stor); } }
+  for(const k of S.kuler){ k.t-=dt; k.x+=Math.sin(k.a)*k.v*dt; k.z+=Math.cos(k.a)*k.v*dt; if(S.fase==='spill'&&S.trygg<=0&&S.kjempe<=0&&Math.hypot(k.x-S.x,k.z-S.z)<.3*S.skala+k.s){ k.t=0; au(k.stor,Math.sin(k.a),Math.cos(k.a)); } }
   S.kuler=S.kuler.filter(k=>k.t>0);
   S.fiender=F.filter(e=>!e.dod);
 }
-function au(stort){ // Steinhuden: et vanlig slag tar et kvart hjerte, et kjempestort tar et halvt
-  S.liv-=stort?2:1; S.trygg=S.modus==='lett'?1.3:.9; S.rod=stort?2:1; ristes(stort?.35:.15); lyd.spill(stort?'au':'klonk'); sprut(S.x,.8*S.skala+S.h,S.z,'#ffd02e',stort?14:7,5,.12,.5,4); try{ navigator.vibrate&&navigator.vibrate(60); }catch(_){}
+function au(stort,kx=0,kz=0){ // Steinhuden: et vanlig slag tar et kvart hjerte, et kjempestort tar et halvt
+  S.liv-=stort?2:1; S.trygg=S.modus==='lett'?1.3:.9; S.rod=stort?2:1; ristes(stort?.6:.34); S.frys=stort?.1:.06; S.vx+=kx*(stort?22:13); S.vz+=kz*(stort?22:13); lyd.spill('klonk'); lyd.spill('au'); rodSkjerm(stort); S.tall.push({x:S.x,z:S.z,y:1.6*S.skala+S.h,v:stort?'½':'¼',t:0,dx:0,au:1}); sprut(S.x,.8*S.skala+S.h,S.z,'#ffd02e',stort?14:7,5,.12,.5,4); try{ navigator.vibrate&&navigator.vibrate(60); }catch(_){}
   for(const o of S.fiender){ const dx=o.x-S.x,dz=o.z-S.z,q=Math.hypot(dx,dz)||1; if(q<3.2){ o.vx+=dx/q*9; o.vz+=dz/q*9; } } hudLiv();
   if(S.liv>0) return;
   if(S.modus==='lett'){ S.falt++; S.liv=fullt(); S.trygg=4; rop('Opp igjen!'); rundt(S.x,S.z,7,60+S.t,16); visEff(ringer,S.x,.1,S.z,8,'#ff7a4d',.6); lyd.spill('hjerte'); hudLiv(); }
   else slutt(false);
 }
+function rodSkjerm(stort){ if(S.stille) return; for(const [id,k] of [['skade',stort?'stor':'vis'],['hjerter','rist']]){ const e=$(id); e.className=''; void e.offsetWidth; e.className=k; } }
 function samle(dt){
   for(const o of S.xpk){ o.t+=dt; const dx=S.x-o.x,dz=S.z-o.z,q=Math.hypot(dx,dz)||.01; if(q<2.6+S.skala||o.t>1.6||o.sug){ o.sug=(o.sug||3)+dt*26; const l=Math.min(q,o.sug*dt); o.x+=dx/q*l; o.z+=dz/q*l; if(q<.55*S.skala+.2){ o.tatt=true; S.xp+=o.v; lyd.spill('xp',S.pl=((S.pl||0)+1)); } } }
   S.xpk=S.xpk.filter(o=>!o.tatt);
   for(const h of S.hjerter){ h.t+=dt; const q=Math.hypot(h.x-S.x,h.z-S.z); if(q<1.1*S.skala+.5&&h.t>.3){ h.tatt=true; S.liv=Math.min(fullt(),S.liv+4); hudLiv(); lyd.spill('hjerte'); sprut(h.x,.6,h.z,'#ff8fb0',8); } } S.hjerter=S.hjerter.filter(h=>!h.tatt&&h.t<30);
-  if(!S.blomst&&S.xp>=trenger()&&!(S.kjempe>0)){ S.xp-=trenger(); const a=Math.hypot(styr.x,styr.z)>.2?Math.atan2(styr.x,styr.z)+rnd(.7,-.7):rnd(TAU), stor=S.trinn>=SISTE, d=stor?6:Math.min(kamB.b*.72,5.5); S.blomst={x:S.x+Math.sin(a)*d,z:S.z+Math.cos(a)*d,t:0,stor}; lyd.spill('blomst'); if(S.niva===0||stor) { rop(stor?'Kjempeblomst!':'Ta blomsten!'); } }
+  if(!S.blomst&&S.xp>=trenger()&&!(S.kjempe>0)){ S.xp-=trenger(); const a=Math.hypot(styr.x,styr.z)>.2?Math.atan2(styr.x,styr.z)+rnd(.7,-.7):rnd(TAU), stor=S.trinn>=SISTE, d=stor?6:Math.min(kamB.b*.8,7); S.blomst={x:S.x+Math.sin(a)*d,z:S.z+Math.cos(a)*d,t:0,stor}; lyd.spill('blomst'); if(S.niva===0||stor) { rop(stor?'Kjempeblomst!':'Ta blomsten!'); } }
   if(S.blomst){ const b=S.blomst; b.t+=dt; if(b.t>.5&&Math.hypot(b.x-S.x,b.z-S.z)<(b.stor?1.7:.8)+.35*S.skala) blomstre(b); }
 }
 function blomstre(b){
@@ -196,8 +205,9 @@ function velg(n){ if(n==='liv'){ S.maksLiv=Math.min(12,S.maksLiv+1); S.liv=fullt
 function steg(dt){
   if(S.fase==='pop'){ S.pop-=dt; if(S.pop<=0){ if(S.kortEtter){ S.fase='kort'; visKort(); } else S.fase='spill'; } return; }
   if(S.fase!=='spill') return;
+  if(S.frys>0){ S.frys-=dt; return; } // verden stopper et øyeblikk når noe treffer hardt
   S.t+=dt; S.trygg-=dt; fodsler(dt); hoppSteg(dt); if(S.fase==='spill') kreftSteg(dt); fiendeSteg(dt); if(S.fase==='spill') samle(dt);
-  for(const f of S.flat) f.t+=dt; S.flat=S.flat.filter(f=>f.t<.55);
+  for(const f of S.falne){ f.t+=dt; f.x+=f.vx*dt; f.z+=f.vz*dt; f.vy-=20*dt; f.y=Math.max(0,f.y+f.vy*dt); const b=Math.exp(-dt*(f.y>0?1.5:7)); f.vx*=b; f.vz*=b; } S.falne=S.falne.filter(f=>f.t<1.5);
   if(S.kjempe>0&&S.fase==='spill'){ S.kjempe-=dt; if(S.kjempe<=0) slutt(true); }
   if(Math.hypot(styr.x,styr.z)>.1&&S.ildPaa<=0) S.sikt=S.ret;
 }
@@ -217,24 +227,28 @@ function tegnVerden(dt){
   for(const {m,p} of pynt){ p.forEach(([x,z,r,s],i)=>{ const w=(v,c)=>c+((v-c)%FELT+FELT*1.5)%FELT-FELT/2; sett(m,i,w(x,S.x),0,w(z,S.z),r,s,s,s); }); settAntall(m,p.length); }
   // Fiender og de flatklemte
   const n={}; for(const t of TYPER) n[t]=0; let sk=0;
-  for(const e of S.fiender){ const m=fiendeM[e.type],i=n[e.type]; if(i>=m.instanceMatrix.count) continue; n[e.type]++; const s=e.v.s, b=Math.sin(e.fase*1.6), maskin=e.v.sjef, hopp=maskin?0:Math.abs(b)*.11, q=1+b*(maskin?.02:.05); sett(m,i,e.x,hopp*s,e.z,e.ret,s/Math.sqrt(q),s*q,s/Math.sqrt(q)); if(!maskin&&!e.sikter){ const v=Math.sin(e.fase*1.6)*.16*s,a=m.instanceMatrix.array; a[i*16+4]=Math.cos(e.ret)*v; a[i*16+6]=-Math.sin(e.ret)*v; } m.instanceColor.array[i*3]=Math.max(e.flash,e.sikter&&e.lad<.4?.35:0); if(sk<MAKS){ const r=e.r*.95; sett(skygge,sk++,e.x,.03,e.z,0,r,1,r*.9); } }
-  for(const f of S.flat){ const m=fiendeM[f.type],i=n[f.type]; if(i>=m.instanceMatrix.count) continue; n[f.type]++; const u=f.t/.55,b=f.s*1.35*(u>.6?(1-u)/.4:1); sett(m,i,f.x,.02,f.z,f.ret,b,.12*f.s,b); m.instanceColor.array[i*3]=0; }
+  for(const e of S.fiender){ const m=fiendeM[e.type],i=n[e.type]; if(i>=m.instanceMatrix.count) continue; n[e.type]++; const s=e.v.s, q=1+(m.bilde?0:Math.sin(e.fase*3)*.025); const st=m.bilde?1.22:1; sett(m,i,e.x,0,e.z,e.ret,s*st*1.08,s*q*st,s*st*1.08);
+    m.instanceColor.array[i*3]=Math.max(e.flash,e.sikter&&e.lad<.35?.4:0); if(sk<MAKS){ const r=e.r*1.05; sett(skygge,sk++,e.x,.03,e.z,0,r,1,r*.9); }
+    if(m.bilde){ let a=0,b=0,u=0; if(e.vakler>0) a=b=9; else if(k0(e)&&(e.sikter||e.skjot>0)) a=b=e.skjot>0?7:6; else if(e.slag>0){ const p=(1-e.slag/.5)*2; a=6+Math.min(1,p|0); b=a+1; u=Math.min(1,p-(a-6)); } else { const p=(e.fase*1.15)%6; a=p|0; b=(a+1)%6; u=p-a; } m.bilde.setXYZ(i,a,b,u); } }
+  for(const f of S.falne){ const m=fiendeM[f.type],i=n[f.type]; if(i>=m.instanceMatrix.count) continue; n[f.type]++; const ned=Math.max(0,f.t-1)*1.6; m.instanceColor.array[i*3]=f.t<.09?1:0;
+    if(m.bilde){ const p=Math.min(3,f.t*6),a=10+Math.min(2,p|0); m.bilde.setXYZ(i,a,a+1,Math.min(1,p-(a-10))); sett(m,i,f.x,f.y-ned,f.z,f.ret,f.s*1.3,f.s*1.22,f.s*1.3); } else { const b=Math.max(.01,1-f.t*.8); sett(m,i,f.x,-f.t*.7,f.z,f.ret+f.t*.4,f.s*b,f.s*b,f.s*b); } }
   for(const t of TYPER) settAntall(fiendeM[t],n[t]);
   S.xpk.forEach((o,i)=>sett(xpM,i,o.x,.35+Math.sin(tid*5+o.f)*.08,o.z,tid*3+o.f,o.v>9?2:1,o.v>9?2.4:1.25,o.v>9?2:1)); settAntall(xpM,S.xpk.length);
   S.hjerter.forEach((h,i)=>{ const s=1.2+Math.sin(tid*6)*.12; sett(hjerteM,i,h.x,.1,h.z,Math.sin(tid*2)*.6,s,s,s); }); settAntall(hjerteM,S.hjerter.length);
-  S.fjaer.forEach((f,i)=>sett(fjaerM,i,f.x,.8,f.z,f.a,1.25,1.25,1.25)); settAntall(fjaerM,S.fjaer.length);
+  
   S.kuler.forEach((k,i)=>sett(kuleM,i,k.x,.6+S.h*clamp(1-Math.hypot(k.x-S.x,k.z-S.z)/4.5,0,1),k.z,k.a,k.s,k.s,k.s)); settAntall(kuleM,S.kuler.length);
+  S.vind=S.vind.filter(v=>(v.t+=dt)<.42); S.vind.slice(0,64).forEach((v,i)=>{ const u=v.t/.42,q=v.r*(.25+.8*u**.6),b=(1-u)*v.b; sett(vindM,i,v.x,.5,v.z,v.a+u*.5,q,1,q*(.75+.25*b)); }); vindM.material.opacity=.8*(1-Math.min(1,(S.vind[0]?.t||0)/.42)**2); settAntall(vindM,Math.min(64,S.vind.length));
   // Blomsten
   blomst.visible=!!S.blomst; if(S.blomst){ const b=S.blomst,v=Math.min(1,b.t*2),s=(b.stor?2.6:1.15)*(v+Math.sin(v*Math.PI)*.35)*(1+Math.sin(tid*5)*.05); blomst.position.set(b.x,0,b.z); blomst.scale.setScalar(s); blomst.sol.rotation.y=tid*.5; }
   // Monsteret
-  const mal=(1+S.trinn*.052)*(S.kjempe>0?2.1:1); S.skala+=(mal-S.skala)*Math.min(1,dt*6); const pop=S.fase==='pop'?1+Math.sin(clamp(S.pop,0,1)*Math.PI)*.35:1;
+  const mal=(1.15+S.trinn*.045)*(S.kjempe>0?2.1:1); S.skala+=(mal-S.skala)*Math.min(1,dt*6); const pop=S.fase==='pop'?1+Math.sin(clamp(S.pop,0,1)*Math.PI)*.35:1;
   const snu=S.ildPaa>0||S.klask>.3||S.spark>0?S.sikt:S.rumpe>0?S.sikt+Math.PI:S.ret; let d=snu-(S.visRet||0); d=Math.atan2(Math.sin(d),Math.cos(d)); S.visRet=(S.visRet||0)+d*Math.min(1,dt*(S.spark>0||S.rumpe>0?24:13));
   monster.g.position.set(S.x,S.h,S.z); monster.g.rotation.y=S.visRet; monster.g.scale.setScalar(S.skala*pop);
-  monster.g.visible=S.fase!=='intro'&&!(S.trygg>0&&S.rodT>0&&Math.floor(tid*14)%2);
-  S.rodT=Math.max(0,(S.rodT||0)-dt); if(S.rod){ S.rodT=S.rod>1?1:.22; S.rod=0; } flash.value=S.fase==='pop'?.5+.5*Math.sin(S.pop*26):0; if(rolig) flash.value=0;
+  monster.g.visible=S.fase!=='intro';
+  S.rodT=Math.max(0,(S.rodT||0)-dt); if(S.rod){ S.rodT=S.rod>1?.5:.32; S.rod=0; } flash.value=S.fase==='pop'?.5+.5*Math.sin(S.pop*26):0; if(rolig) flash.value=0; treffarge.value.set(S.rodT>0?'#ff2a1a':'#ffffff'); if(S.rodT>0) flash.value=Math.min(1,S.rodT*3.4);
   monster.animer(tid,dt,{luft:S.hopp,bakke:S.bakke,gaar:S.gaar&1,klask:S.klask,rumpe:S.rumpe,spark:S.spark,fly:S.krefter.vinger>0&&S.fase!=='meny'}); if(S.stang>0) monster.kropp.rotation.x=.55;
   if(S.sup.ild&&S.fase==='spill'&&Math.random()<dt*40){ const t=monster.anker.topp,s=Math.random()<.5?-1:1; const lx=(t[0]+s*.45)*S.skala,lz=t[2]*S.skala,c=Math.cos(S.visRet),q=Math.sin(S.visRet); flamme(S.x+lx*c+lz*q,S.h+(t[1]+.75)*S.skala,S.z-lx*q+lz*c,0,0,.45,.2*S.skala); }
-  { const r=(S.trinn<1?.5:.66)*S.skala*(1-S.h*.1); sett(skygge,sk++,S.fase==='intro'?1e4:S.x,.035,S.z,0,r,1,r); if(S.blomst) sett(skygge,sk++,S.blomst.x,.035,S.blomst.z,0,.8,1,.7); } settAntall(skygge,sk);
+  { const r=(S.trinn<1?.5:.66)*S.skala*(1-S.h*.1); sett(skygge,sk++,S.x,.035,S.z,0,r,1,r); if(S.blomst) sett(skygge,sk++,S.blomst.x,.035,S.blomst.z,0,.8,1,.7); } settAntall(skygge,sk);
   sirkel.visible=S.fase==='spill'||S.fase==='pop'; { const r=sparkR(); sirkel.position.set(S.x,.05,S.z); sirkel.scale.setScalar(r); sirkel.material.opacity=.3+S.spark*.5; }
   // Stråler
   let si=0; const oy=(monster.anker.topp[1]+.1)*S.skala+S.h, vis=(a,L,b)=>{ const g=straaler[si++]; if(!g) return; g.visible=true; g.position.set(S.x+Math.sin(a)*.3*S.skala,oy,S.z+Math.cos(a)*.3*S.skala); g.lookAt(S.x+Math.sin(a)*L,.2,S.z+Math.cos(a)*L); g.scale.set(b,b,L); };
@@ -244,7 +258,14 @@ function tegnVerden(dt){
   // Gnister, sprut og ild
   let j=0; for(let i=part.length-1;i>=0;i--){ const p=part[i]; p.t+=dt; if(p.t>=p.l){ part.splice(i,1); continue; } p.vy-=p.g*dt; p.x+=p.vx*dt; p.z+=p.vz*dt; p.y=Math.max(.05,p.y+p.vy*dt); const u=p.t/p.l,s=p.ild?p.s*(.35+Math.sin(u*2.4+.2)*.95)*(1-u*u*u):p.s*(1-u); sett(partM,j,p.x,p.y,p.z,0,s,s,s); partM.setColorAt(j++,FA.set(p.ild?ILDF[Math.min(4,u*5|0)]:p.f)); } settAntall(partM,j);
 }
-const v3=new THREE.Vector3();
+const v3=new THREE.Vector3(), tl=$('tall'), tk=tl.getContext('2d'); let tallRent=true;
+function tegnTall(dt){
+  if(!S.tall.length&&tallRent) return; const d=Math.min(2,devicePixelRatio||1); if(tl.width!==Math.round(bredde*d)||tl.height!==Math.round(hoyde*d)){ tl.width=Math.round(bredde*d); tl.height=Math.round(hoyde*d); }
+  tk.setTransform(d,0,0,d,0,0); tk.clearRect(0,0,bredde,hoyde); tk.textAlign='center'; tk.lineJoin='round'; tk.strokeStyle='#1d1220';
+  for(const n of S.tall){ n.t+=dt; const u=n.t/(n.au?.9:.6); v3.set(n.x+n.dx*u,n.y+u*1.3,n.z).project(kam); const st=n.au?30:Math.min(24,12+Math.sqrt(n.v)*.75), pop=u<.18?1.5-u*2.8:1; tk.globalAlpha=Math.min(1,(1-u)*2.5); tk.font=`800 ${st*pop}px "Baloo 2",sans-serif`; tk.lineWidth=4; tk.fillStyle=n.au?'#ff4a3a':n.v>150?'#ffcf3d':'#fff';
+    const t=n.au?'−'+n.v:String(Math.max(1,Math.round(n.v))), x=(v3.x+1)/2*bredde, y=(1-v3.y)/2*hoyde; tk.strokeText(t,x,y); tk.fillText(t,x,y); }
+  S.tall=S.tall.filter(n=>n.t<(n.au?.9:.6)); tk.globalAlpha=1; tallRent=!S.tall.length;
+}
 function pil(){
   const p=$('pil'), b=S.blomst; if(!b||S.fase!=='spill'){ p.hidden=true; return; }
   v3.set(b.x,.6,b.z).project(kam); const x=v3.x,y=v3.y; if(Math.abs(x)<.88&&Math.abs(y)<.8){ p.hidden=true; return; }
@@ -259,7 +280,7 @@ function knips(obj,w,h,bg,sc=foto){
   const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(lerret,0,0); rend.setPixelRatio(pr); rend.setClearColor(gammel,1); rend.setSize(bredde,hoyde,false); return c.toDataURL('image/webp',.85);
 }
 flash.value=0;
-function monsterBilde(n,k,sup,bg='#8ad9c0',w=224,h=250){ flash.value=0; fotoM.bygg(n,k,sup); for(let i=0;i<2;i++) fotoM.animer(1,.1,{bakke:true,luft:0}); fotoM.g.rotation.y=.42; fotoM.g.scale.setScalar(1); return knips(fotoM.g,w,h,bg); }
+function monsterBilde(n,k,sup,bg='#b9b48f',w=224,h=250){ flash.value=0; fotoM.bygg(n,k,sup); for(let i=0;i<2;i++) fotoM.animer(1,.1,{bakke:true,luft:0}); fotoM.g.rotation.y=.42; fotoM.g.scale.setScalar(1); return knips(fotoM.g,w,h,bg); }
 const IKON={}; let blomstIkon;
 function lagIkoner(){
   const tomt=new THREE.Scene(), g=new THREE.Group(); tomt.add(g);
@@ -290,12 +311,12 @@ function start(modus){
   lyd.start(); nytt(modus); S.fase='intro'; S.intro=0; styr.x=styr.z=0; kamB.x=kamB.z=0; $('start').hidden=$('slutt').hidden=true; hudLiv(); hudKraft();
 }
 function introSteg(dt){ // Et menneske blir truffet av lyn og blir til én fot
-  const f=S.intro; S.intro+=dt; const t=S.intro, var1=(x)=>f<x&&t>=x; gutt.visible=t<1.9; gutt.position.set(0,Math.abs(Math.sin(t*6))*.12*(t<1.3?1:0),0); gutt.rotation.set(0,Math.sin(t*3)*.3,t>1.3?Math.sin(t*60)*.08:0);
+  const f=S.intro; S.intro+=dt; const t=S.intro, var1=(x)=>f<x&&t>=x; { const p=t*7%6,a=p|0,q=t>1.3?1+Math.sin(t*70)*.12:1; sett(gutt,0,0,0,0,.25,q,1/q,q); gutt.bilde.setXYZ(0,a,(a+1)%6,p-a); gutt.instanceColor.array[0]=t>1.3?.5+.5*Math.sin(t*50):0; settAntall(gutt,t<1.9?1:0); }
   if(var1(1.3)){ lyd.spill('lyn'); ristes(.6); visEff(ringer,0,.1,0,5,'#c65cff',.5); }
   if(t>1.3&&t<1.9) sprut(0,rnd(1.8,.2),0,Math.random()<.5?'#c65cff':'#f3c4ff',3,5,.16,.5,3);
   if(var1(1.9)){ sprut(0,.8,0,'#f4edff',46,5,.34,.8,4,3); S.x=S.z=0; S.fase='pop'; S.pop=1.5; S.kortEtter=false; ferdigIntro(); rop('Å nei! En fot!'); lyd.spill('del'); }
 }
-function ferdigIntro(){ gutt.visible=false; $('hud').hidden=false; if(S.fase==='intro') S.fase='spill'; }
+function ferdigIntro(){ settAntall(gutt,0); $('hud').hidden=false; if(S.fase==='intro') S.fase='spill'; }
 function slutt(vant){
   S.fase='slutt'; if(S.stille){ S.vant=vant; return; } slippSpak(); S.stang=S.h=0; S.bakke=true; S.laserVis=[]; lagret.best=Math.max(lagret.best||0,S.drept); lagre(); S.kjempeVar=vant; lyd.spill(vant?'super':'brol'); $('rop').className='';
   setTimeout(()=>{ $('hud').hidden=true; $('slutt').hidden=false; const t=vant?'Du ble et kjempemonster!':'Au! Prøv igjen!'; $('sluttTittel').textContent=t; lyd.si(t);
@@ -332,9 +353,9 @@ function bilde(dt){
   if(S.fase==='meny'){ S.hopp+=dt/(S.bakke?.12:.5); if(S.hopp>=1){ S.hopp=0; S.bakke=!S.bakke; if(!S.bakke) S.gaar++; else { sprut(0,.1,0,'#8fcbb0',4,4,.13,.4,2); visEff(ringer,0,.07,0,2.2,'#ffffff',.3); } } S.h=S.bakke?0:Math.sin(S.hopp*Math.PI)*.8; S.ret=Math.sin(tid*.5)*.5; }
   else if(S.fase==='intro') introSteg(dt); else { lesStyring(); steg(dt); }
   tegnVerden(dt);
-  const b=S.fase==='meny'||S.fase==='slutt'?(S.kjempeVar?7:4.7):S.fase==='intro'?2.3:3.9+S.trinn*.185+(S.krefter.vinger?.7+S.trinn*.05:0)+(S.kjempe>0?3.2:0); kamera(dt,b,S.fase==='meny'||S.fase==='slutt'?b:Math.max(b,5.4+S.trinn*.13),S.x,S.z,S.fase==='meny'?1.7:S.fase==='slutt'?1.3*S.skala:S.fase==='intro'?.8:.5*S.skala);
+  const b=S.fase==='meny'||S.fase==='slutt'?(S.kjempeVar?7:4.7):S.fase==='intro'?2.3:7+S.trinn*.15+(S.kjempe>0?3:0); kamera(dt,b,S.fase==='meny'||S.fase==='slutt'?b:Math.max(b*.95,7),S.x,S.z,S.fase==='meny'?1.7:S.fase==='slutt'?1.3*S.skala:S.fase==='intro'?.8:.5*S.skala);
   if(S.fase==='pop'||S.fase==='kort'||S.fase==='spill'){ const u=S.kjempe>0?S.kjempe/S.kjempeStart:clamp(S.blomst?1:S.xp/trenger(),0,1); $('xp').firstElementChild.style.transform=`scaleX(${u})`; $('xp').classList.toggle('klar',!!S.blomst); }
-  pil(); rend.render(scene,kam);
+  pil(); rend.render(scene,kam); tegnTall(dt);
 }
 function lokke(t){
   requestAnimationFrame(lokke); const ms=t-sistT; sistT=t; if(window.monster.stopp) return; const dt=clamp(ms/1000,.001,.05); bilde(dt); lyd.steg(clamp(S.trinn/SISTE,0,1),S.fase==='spill'||S.fase==='pop'||S.fase==='kort');

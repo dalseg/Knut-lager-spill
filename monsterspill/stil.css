@@ -1,8 +1,14 @@
 :root{--strek:#2a1638;--gul:#ffd34d;--krem:#fff7e6;--lilla:#c65cff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#1f5a5c;color:var(--strek);font-family:"Baloo 2","Trebuchet MS",sans-serif;font-weight:800;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b4038;color:var(--strek);font-family:"Baloo 2","Trebuchet MS",sans-serif;font-weight:800;user-select:none;-webkit-user-select:none;touch-action:none}
 [hidden]{display:none!important}
 #lerret{position:fixed;inset:0;width:100%;height:100%;display:block}
+#tall{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#skade{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(214,16,16,.85) 115%)}
+#skade.vis{animation:skade .32s;filter:opacity(.6)}#skade.stor{animation:skade .7s}
+@keyframes skade{0%{opacity:1}100%{opacity:0}}
+#hjerter.rist{animation:rist .35s}
+@keyframes rist{20%{transform:translate(-6px,2px) scale(1.12)}50%{transform:translate(6px,-2px) scale(1.12)}80%{transform:translate(-3px,0)}}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:5px solid #fff;outline-offset:2px}
 #hud{position:fixed;inset:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left))}
@@ -44,7 +50,7 @@ h2{margin:0;color:#fff;font-size:clamp(32px,9vw,54px);line-height:1;text-align:c
 .kraft{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 5px 11px;background:var(--krem);border:4px solid var(--strek);border-radius:21px;animation:inn .3s both}
 .kraft:nth-child(2){animation-delay:.07s}.kraft:nth-child(3){animation-delay:.14s}
 @keyframes inn{from{opacity:0;transform:translateY(50px)}}
-.kraft>img{width:100%;aspect-ratio:1/1.12;object-fit:cover;border-radius:14px;background:#8ad9c0}
+.kraft>img{width:100%;aspect-ratio:1/1.12;object-fit:cover;border-radius:14px;background:#b9b48f}
 .kraft strong{font-size:clamp(17px,4.7vw,27px);line-height:1.05;min-height:2.1em;display:flex;align-items:center;text-align:center}
 .kraft small{font-size:clamp(14px,3.6vw,18px);font-weight:600;line-height:1.15;min-height:3.4em;text-align:center}
 .prikker{display:flex;gap:4px}
