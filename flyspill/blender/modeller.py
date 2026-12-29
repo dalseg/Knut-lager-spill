@@ -1,4 +1,4 @@
-# Lager flyene, bilene og trikken i Blender og skriver ../ut/modeller.js. Kjør: python modeller.py
+# Lager flyene, bilene og trikken i Blender og skriver ../modeller.js. Kjør: python modeller.py
 # Blender: x = høyre, y = framover, z = opp. Spillet: x = høyre, y = opp, z = bakover (nesa mot -z).
 import bpy,bmesh,math,json,base64,sys
 import numpy as np
@@ -222,6 +222,42 @@ def trikk():
     boks((0,-.3,4.5),(2.3,7,.35),(.70,.72,.74),.1)
     if not front: rør([(0,-1.2,4.6),(0,.4,5.7),(0,-1.0,6.7)],.08,MØRK); boks((0,-1.0,6.75),(2.8,.2,.1),MØRK)
     lagre(navn,35)
+# ---------- Folk og hunder: noen stillbilder av gange og vinking, føttene på z=0. Helt hvite flater får egen farge per person i spillet ----------
+def person(navn,ramme,hode=HUD,hår=(.35,.22,.13),bukse=(.24,.33,.50),kjole=False,langt=False,lue=None,stokk=False,ballong=False):
+  """ramme 0-3: gange, 4-5: vinking"""
+  ny(); T=(1,1,1); sv=[.62,0,-.62,0][ramme] if ramme<4 else 0; hopp=[0,.22,0,.22,0,.3][ramme]; Z=lambda p:(p[0],p[1],p[2]+hopp)
+  for sd in(-1,1):
+    a=sv*sd; løft=.75 if (ramme==1 and sd==1) or (ramme==3 and sd==-1) else 0; f=(sd*.55,math.sin(a)*3.0,.42+(1-math.cos(a))*1.6+løft); kne=(sd*.58,math.sin(a)*1.6+.25+løft*.7,2.2+løft*.4)
+    rør([(sd*.5,0,4.0+hopp),kne,f],.46,hode if kjole else bukse,8); kule((f[0],f[1]+.28,f[2]-.05),.5,MØRK,1,(.95,1.45,.75))
+    if ramme>=4 and sd==1: h=[(1.15,0,6.6),(2.2,.1,7.6),(2.1+(.75 if ramme==4 else -.55),.2,9.5)]
+    elif stokk and sd==-1: h=[(-1.15,0,6.6),(-1.6,.5,5.4),(-1.5,1.5,4.6)]
+    elif ballong and sd==-1: h=[(-1.15,0,6.6),(-1.9,.3,6.6),(-2.1,.7,7.7)]
+    else: h=[(sd*1.15,0,6.6),(sd*1.5,-math.sin(a)*.9,5.3),(sd*1.45,-math.sin(a)*2.0+.2,4.3)]
+    h=[Z(q) for q in h]; rør(h,.42,T,8); kule(h[2],.46,hode,1)
+    if stokk and sd==-1: rør([h[2],(h[2][0],h[2][1]+.3,.05)],.13,LÆRM,6)
+    if ballong and sd==-1: b=(h[2][0]-.3,h[2][1]-.3,13.2+hopp); rør([h[2],b],.05,HVIT,4); kule((b[0],b[1],b[2]+1.2),1.45,(.89,.20,.16),2,(1,1,1.15))
+  if kjole: syl((0,0,4.6+hopp),1.75,3.2,T,'z',14,.95); kule((0,0,6.2+hopp),1.15,T,2,(1,.8,1))
+  else: kule((0,0,4.2+hopp),1.12,bukse,2,(1,.8,.7)); kule((0,0,5.6+hopp),1.28,T,2,(1,.78,1.25))
+  kule((0,.05,8.35+hopp),1.45,hode,2,(1,.96,1))
+  kule((0,-.22,8.72+hopp),1.5,lue or hår,2,(1.02,.98,.98))
+  if lue: kule((0,1.15,8.95+hopp),.7,lue,1,(1.25,1,.25))
+  if langt: kule((0,-.85,7.4+hopp),1.15,hår,2,(1.1,.6,1.5))
+  for sd in(-1,1): kule((sd*.5,1.32,8.3+hopp),.18,MØRK,1,(.8,.6,1.2)); kule((sd*.85,1.08,7.85+hopp),.24,(.97,.60,.53),1,(1,.5,.7))
+  rør([(.4*t,1.36-.08*t*t,7.72+.12*t*t+hopp) for t in(-1,0,1)],.07,(.55,.16,.12),4); lagre(navn+str(ramme),50,skala=.8)
+def hund(navn,ramme,pels,mørk,buk):
+  """ramme 0-3: løp, 4-5: sitter opp og hopper"""
+  ny(); hp=ramme>=4; z0=[0,.2,0,.2,.1,1.1][ramme]; sv=[.6,0,-.6,0,0,.5][ramme]
+  skrog([(-2.0,2.7+z0,.35,.4),(-1.6,2.7+z0,.85,.9),(0,2.6+z0,.95,.98),(1.4,2.75+z0,.95,1.05),(2.0,3.0+z0,.5,.6)],10,lambda c,n:buk if c.z<2.15+z0 else pels,1)
+  for y in(-1.4,1.35):
+    for sd in(-1,1): a=sv*sd*(1 if y>0 else -1); rør([(sd*.55,y,2.3+z0),(sd*.6,y+math.sin(a)*1.7,.35+(z0 if hp else 0)+(1-math.cos(a)))],.33,pels,6); kule((sd*.6,y+math.sin(a)*1.7+.15,.32+(z0 if hp else 0)+(1-math.cos(a))),.4,buk,1,(1,1.2,.7))
+  h=z0+(.4 if hp else 0); kule((0,2.5,4.3+h),1.15,pels,2,(1,1,.95)); kule((0,3.45,4.0+h),.62,buk,2,(1,1.15,.8)); kule((0,4.1,4.2+h),.25,MØRK,1)
+  if hp: kule((0,3.75,3.45+h),.3,(.93,.42,.45),1,(1,.8,1.1))
+  for sd in(-1,1): kule((sd*.95,2.2,4.55+h),.5,mørk,1,(.5,.8,1.4)); kule((sd*.45,3.4,4.65+h),.17,MØRK,1)
+  rør([(0,-1.9,3.0+z0),((.5 if ramme%2 else -.5),-2.7,3.9+z0),((.9 if ramme%2 else -.9),-3.0,4.7+z0)],.26,mørk,6); rør([(.85*math.cos(a),1.95+.15*math.sin(a),3.45+z0+.75*math.sin(a)) for a in [i*math.pi/5 for i in range(11)]],.14,(.85,.2,.17),4); lagre(navn+str(ramme),50,skala=.8)
+def folkOgHunder():
+  for r in range(6):
+    person('mann',r,lue=(.80,.25,.20)); person('dame',r,kjole=True,langt=True,hår=(.86,.62,.28)); person('eldre',r,hode=(.96,.76,.62),hår=(.86,.86,.86),bukse=(.42,.36,.30),stokk=True); person('barn',r,hode=(.62,.42,.29),hår=(.16,.11,.09),bukse=(.30,.52,.35),ballong=True)
+    hund('hundA',r,(.85,.58,.28),(.62,.38,.17),(.97,.88,.72)); hund('hundB',r,(.24,.23,.27),(.16,.15,.18),(.95,.94,.92))
 if __name__=='__main__':
-  for f in (rod,blaa,gull,heli,biler,parkert,trikk): f()
-  open('../ut/modeller.js','w').write('// Laget i Blender av modeller.py\nwindow.MODELLER='+json.dumps(MOD)+';\n')
+  for f in (rod,blaa,gull,heli,biler,parkert,trikk,folkOgHunder): f()
+  open('../modeller.js','w').write('// Laget i Blender av modeller.py\nwindow.MODELLER='+json.dumps(MOD)+';\n')
