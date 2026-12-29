@@ -11,6 +11,7 @@ Spill som Knut finner på, laget sammen med pappa og Claude. Alle kjører rett i
 | Grr og det forheksete slottet | `heksespill/` | Tryllestav, formler og kosteskaft |
 | Halvguden Kai | `halvgudspill/` | Seiling, ørneflyging og en øy som skal heves |
 | Edderkopp-ormen | `edderkoppspill/` | Bosskamp på et tak i New York |
+| Monsterfoten | `monsterspill/` | Fra én fot til kjempemonster, med krefter som smelter sammen, testversjon |
 | Knuts Slåsskamp | `slaasspill/` | Slåssespill med elementer, testversjon |
 | Spøkelsesklippene | `spokelsesspill/` | Åtte klipper med åtte bosser |
 

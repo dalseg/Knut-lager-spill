@@ -2,7 +2,7 @@
    Kode hentes alltid ferskt når det er nett. Bilder vises fra lageret og oppdateres i bakgrunnen. */
 const LAGER = "knuts-spill-v1";
 const SKALL = ["./", "manifest.webmanifest", "felles/app.js", "felles/skrift.css", "felles/skrift/baloo2-600.woff2", "felles/skrift/baloo2-800.woff2",
-  ...["fly", "mat", "heks", "halvgud", "edderkopp", "slaass", "spokelse", "flybaner"].map(n => `felles/forsider/${n}.webp`)];
+  ...["fly", "mat", "heks", "halvgud", "edderkopp", "slaass", "spokelse", "flybaner", "monster"].map(n => `felles/forsider/${n}.webp`)];
 
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(LAGER).then(c => c.addAll(SKALL))); });
 self.addEventListener("activate", e => e.waitUntil((async () => {
