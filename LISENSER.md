@@ -4,6 +4,6 @@
 - **Terreng i Flygeren Knut:** © [Kartverket](https://www.kartverket.no/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), bearbeidet.
 - **Three.js** (`three.module.min.js`, `three.r128.min.js`): MIT, se `felles/three-LICENSE.txt`.
 - **Skriften Baloo 2** (`felles/skrift/`): SIL Open Font License 1.1, se `felles/skrift/OFL.txt`.
-- **Tegninger:** laget med Google Gemini til disse spillene. Fly, biler og trikk er formet i Blender.
+- **Tegninger:** laget med Google Gemini til disse spillene. Fly, biler, trikk, folk og hunder er formet i Blender (`flyspill/blender/modeller.py`).
 
 Krediteringen av OpenStreetMap og Kartverket skal også stå på startskjermen og i menyen i Flygeren Knut.

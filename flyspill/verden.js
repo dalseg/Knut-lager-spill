@@ -191,3 +191,22 @@ export const FLY={ // nesa peker mot -z
   blaa:()=>{ const g=flyKropp('blaa'); for(const x of [-3.9,3.9]) propell(g,'blaaP',x,-.3,-3.1); return g; },
   gull:()=>{ const g=flyKropp('gull'); for(const x of [-2.25,2.25]){ const f=new THREE.Mesh(new THREE.ConeGeometry(.42,2.4,10).translate(0,1.2,0),mat({farge:0xff9a2a,lyser:true})); f.rotation.x=P2; f.position.set(x,.3,3.95); g.add(f); (g.userData.ild??=[]).push(f); } return g; },
   heli:()=>{ const g=flyKropp('heli'), p=mod('heliP'); p.position.set(0,3.85,.2); g.add(p); g.userData.rotor=p; return g; } };
+
+// ---------- Folk og hunder som går tur i parkene (modeller fra Blender, veier fra kartet) ----------
+// Hver figur har seks stillbilder: 0-3 er gange, 4-5 er vinking (hundene hopper). Alle som viser samme bilde, tegnes samlet.
+const TUR={mann:.56,dame:.55,eldre:.53,barn:.43,hundA:.5,hundB:.45}, turIm={}; export const turfolk=[];
+{ const typer=['mann','dame','barn','eldre','dame','mann','barn'], klaer=[0xd9483b,0x3f8fd8,0xf4c430,0x4fa860,0xf08a24,0x9a62b8,0xf2ede0,0x2f6f86].map(c=>new THREE.Color(c)), pels=new THREE.Color(1,1,1);
+  let n=0; for(const a of window.OSLO.gang||[]){ const r=linje(a); for(let s=rnd()*35;s<r.L;s+=55+rnd()*70,n++){ const f={type:typer[n%7],r,s,ret:rnd()<.5?-1:1,v:1.7+rnd()*.9,side:(rnd()-.5)*1.2,farge:klaer[Math.floor(rnd()*8)],fase:rnd()*4,vink:0,x:0,z:0,rot:0}; if(f.type==='eldre') f.v*=.65; turfolk.push(f); if(f.type!=='barn'&&n%3===0) turfolk.push({type:n%2?'hundA':'hundB',eier:f,farge:pels,fase:rnd()*4,vink:0,x:0,z:0,rot:0}); } }
+  const antall={}; for(const f of turfolk) antall[f.type]=(antall[f.type]||0)+1;
+  for(const k in antall) for(let i=0;i<6;i++){ const im=new THREE.InstancedMesh(modell(k+i),mat({vfarge:true,tint:true}),antall[k]); im.setColorAt(0,pels); im.count=0; im.visible=false; im.frustumCulled=false; scene.add(im); turIm[k+i]=im; } }
+const turM=new THREE.Matrix4(), turQ=new THREE.Quaternion(), turP=new THREE.Vector3(), turS=new THREE.Vector3(), turY=new THREE.Vector3(0,1,0);
+export function oppdaterFolk(dt,pos,skjelv=false){ for(const k in turIm) turIm[k].count=0;
+  for(const f of turfolk){ const e=f.eier; let gaar=true;
+    if(e){ const a=e.rot, d=e.vink>0?1.4:2.2; f.x=e.x+Math.cos(a)*1.9-Math.sin(a)*d; f.z=e.z-Math.sin(a)*1.9-Math.cos(a)*d; f.vink=e.vink; f.rot=e.rot; gaar=!(e.vink>0); }
+    else { gaar=!(f.vink>0)||skjelv; if(gaar){ f.s+=f.v*(skjelv?2.6:1)*f.ret*dt; if(f.s>f.r.L){ f.s=f.r.L; f.ret=-1; } if(f.s<0){ f.s=0; f.ret=1; } } }
+    if(!e){ const p=f.r.pkt(f.s); f.x=p.x+Math.sin(p.rot)*f.side; f.z=p.z+Math.cos(p.rot)*f.side; const nx=pos.x-f.x,nz=pos.z-f.z, avs=Math.hypot(nx,nz); if(avs>240){ f.borte=true; continue; } f.borte=false;
+      f.vink=avs<48&&pos.y-gy(f.x,f.z)<50&&!skjelv?1.2:f.vink-dt; const maal=f.vink>0&&!skjelv?Math.atan2(-nx,-nz):p.rot-P2+(f.ret<0?Math.PI:0); let v=(maal-f.rot)%(2*Math.PI); if(v>Math.PI) v-=2*Math.PI; if(v<-Math.PI) v+=2*Math.PI; f.rot+=v*Math.min(1,dt*7); }
+    else if(e.borte) continue;
+    f.fase+=dt*(gaar?(e||f).v*(skjelv?2.6:1)*(e?2.6:1.9):5); const n=gaar?Math.floor(f.fase)%4:4+Math.floor(f.fase)%2, im=turIm[f.type+n], s=TUR[f.type];
+    turM.compose(turP.set(f.x,gy(f.x,f.z)+.05,f.z),turQ.setFromAxisAngle(turY,f.rot),turS.setScalar(s)); im.setMatrixAt(im.count,turM); im.setColorAt(im.count,f.farge); im.count++; }
+  for(const k in turIm){ const im=turIm[k]; if(im.visible=im.count>0){ im.instanceMatrix.needsUpdate=true; im.instanceColor.needsUpdate=true; } } }
